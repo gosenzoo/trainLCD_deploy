@@ -5,6 +5,15 @@ class TextDrawer{
         this.numIconDrawer = numIconDrawer;
         // プリセット型アイコン（iconParamsType）の描画に使用するIconDrawer
         this.iconDrawer = iconDrawer;
+
+        // 文字幅の計測用（7.81節）。canvas は1つだけ作って使い回し、計測結果は覚えておく
+        this._measureCtx = null;        // 計測用canvasの2Dコンテキスト（初回の計測時に作る）
+        this._textWidthCache = new Map(); // 「フォントの指定 + 文字列」→ measureText の幅（文字間隔を足す前）
+        // Webフォントは文字の範囲ごとに分けて読み込まれ、届く前は代わりのフォントで測ることがある。
+        // 読み込みが終わったら覚えた結果を捨てて、次の再描画で測り直す
+        if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) {
+            document.fonts.addEventListener('loadingdone', () => this._textWidthCache.clear());
+        }
     }
 
     // 統合テキスト描画関数
@@ -311,8 +320,6 @@ class TextDrawer{
 
     getTextWidth(text, fontSize, styleJson){
         //return 100;
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
 
         // "regular"はCanvas APIで無効な値のため"normal"に正規化する（textAnchor計算のズレ防止）
         const fontWeight = styleJson.fontWeight === 'regular' ? 'normal' : (styleJson.fontWeight || 'normal');
@@ -322,15 +329,30 @@ class TextDrawer{
         const familyStr = GENERIC_FAMILIES.has(styleJson.fontFamily)
             ? styleJson.fontFamily
             : `'${styleJson.fontFamily}'`;
-        ctx.font = `${fontWeight} ${fontSize}px ${familyStr}`;
+        const font = `${fontWeight} ${fontSize}px ${familyStr}`;
 
-        const metrics = ctx.measureText(text);
+        // 同じフォントの指定・同じ文字列は測り直さず、覚えておいた幅を使う（7.81節）
+        const cacheKey = `${font}|${text}`;
+        let measuredWidth = this._textWidthCache.get(cacheKey);
+        if(measuredWidth === undefined){
+            // 計測用のcanvasは初回だけ作り、以後は使い回す
+            if(!this._measureCtx){
+                this._measureCtx = document.createElement('canvas').getContext('2d');
+            }
+            this._measureCtx.font = font;
+            measuredWidth = this._measureCtx.measureText(text).width;
+            // 覚える件数が増えすぎたら、すべて捨てて覚え直す
+            if(this._textWidthCache.size >= 5000){ this._textWidthCache.clear(); }
+            this._textWidthCache.set(cacheKey, measuredWidth);
+        }
+
+        // 文字間隔の加算は今までどおり毎回行う
         let width;
         if(styleJson.letterSpacing != null){
-            width = metrics.width + (text.length - 1) * parseInt(styleJson.letterSpacing);
+            width = measuredWidth + (text.length - 1) * parseInt(styleJson.letterSpacing);
         }
         else{
-            width = metrics.width;
+            width = measuredWidth;
         }
         return width;
     }
