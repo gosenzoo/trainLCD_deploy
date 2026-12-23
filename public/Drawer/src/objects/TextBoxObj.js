@@ -40,9 +40,50 @@ class TextBoxObj extends LcdPartsObj {
         this._lastRenderHeight = null;
 
         // 初回描画して自然サイズを確定
-        this._render(this.width, this.height);
+        // lcd-flex有効時は幅の計算だけを行い、要素はgetElementで1回だけ作る（7.82節）
+        if (this.flexible) {
+            this._measure(this.width, this.height);
+        } else {
+            this._render(this.width, this.height);
+        }
         this._naturalWidth  = this.realWidth;
         this._naturalHeight = this.realHeight;
+    }
+
+    // 指定サイズで描画したときの実サイズだけを求める（7.82節）。SVG要素は作らない
+    // 配置の試算で何度も呼ばれるため、要素を作っては捨てる無駄を避ける。
+    // realWidth/realHeight の決め方は _render と同じ
+    _measure(width, height) {
+        this._lastRenderWidth  = width;
+        this._lastRenderHeight = height;
+        this._element      = null; // 要素は getElement の _render で作る
+        this._uniformScale = 1;
+
+        // 空文字は描画しない
+        if (!this.text) {
+            this.realWidth  = 0;
+            this.realHeight = 0;
+            return;
+        }
+
+        // measure は styleJson を書き換えないので、コピーせずそのまま渡す
+        const result = this._textDrawer.measure(this.text, {
+            width,
+            height,
+            styleJson:       this._style,
+            lang:            this._svgDom.getAttribute('lang'),
+            axis:            this._svgDom.getAttribute('axis'),
+            textHeightRatio: parseFloat(this._svgDom.getAttribute('data-text-height-ratio')) || 1,
+        });
+
+        if (result) {
+            this.realWidth  = (result.width != null) ? result.width : width;
+            this.realHeight = height;
+        } else {
+            // 描画できない場合も _render と同じく height は制約として保持する
+            this.realWidth  = 0;
+            this.realHeight = height;
+        }
     }
 
     // 指定サイズでTextDrawerを呼び出して再描画する
@@ -98,8 +139,9 @@ class TextBoxObj extends LcdPartsObj {
     // 指定サイズで再描画し、実際に設定されたサイズを返す
     setSize(width, height) {
         if (this.flexible) {
-            // 比率変更を許可: 渡されたwidth/heightで再描画（axis方向のみ圧縮）
-            this._render(width, height);
+            // 比率変更を許可: 渡されたwidth/heightでの実サイズを求める（axis方向のみ圧縮）
+            // ここでは要素を作らず、幅の計算だけを行う（7.82節）
+            this._measure(width, height);
         } else {
             // 比率を維持したまま縮小し、uniformScaleをgetElementで適用する
             const sw = this._naturalWidth  > 0 ? width  / this._naturalWidth  : 1;

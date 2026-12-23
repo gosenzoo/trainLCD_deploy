@@ -57,6 +57,51 @@ class TextDrawer{
         }
     }
 
+    // 幅だけを求める（7.82節）。SVG要素は作らない
+    // params は create に渡すパラメータオブジェクトと同じ形式。
+    // 返り値は create と同じ規則で element を含まないもの（描画できない場合は null、縦書きは幅なし）
+    measure(text, params){
+        const p = params;
+        if(p.axis === "vertical"){
+            // 縦書きは create も幅を返さない
+            return {};
+        }
+        if(text.includes(':')){
+            const layout = this._layoutIconText(text, p.width, p.height, p.styleJson, p.lang, p.textHeightRatio);
+            return layout ? { width: layout.width } : null;
+        }
+        return { width: this._calcAreaText(text, p.width, p.height, p.styleJson, p.lang).width };
+    }
+
+    // 通常の文字の大きさ・幅を計算する（createByArea と measure の共通部分。7.82節）
+    // 渡された styleJson は書き換えない
+    // 返り値: { letterSpacing: 解決済みの文字間隔, fontSize, isCompressed: 領域より長く圧縮が必要か, width: 実際の描画幅 }
+    _calcAreaText(text, maxWidth, height, styleJson, lang){
+        if(lang == null){ lang = "ja"; }
+
+        //文字間隔がJSONなら、適する値を取り出す
+        let letterSpacing = styleJson.letterSpacing;
+        if(this.isObject(letterSpacing)){
+            if(Object.keys(letterSpacing).includes(`${text.length}`)){
+                letterSpacing = letterSpacing[text.length];
+            }
+            else{
+                letterSpacing = "0px";
+            }
+        }
+
+        const fontSize = this.getFontSize(height, styleJson.fontFamily, lang);
+        // getTextWidth は太さ・フォント名・文字間隔だけを見るので、その3つを渡す
+        const textWidth = this.getTextWidth(text, fontSize, {
+            fontWeight: styleJson.fontWeight,
+            fontFamily: styleJson.fontFamily,
+            letterSpacing,
+        });
+        //テキスト描画時の長さがmaxSizeを超えていたら、圧縮
+        const isCompressed = textWidth > maxWidth;
+        return { letterSpacing, fontSize, isCompressed, width: isCompressed ? maxWidth : textWidth };
+    }
+
     //矩形領域にフィットするよう文字を配置（領域はElementで渡す）
     createByAreaEl(text, areaEl){
         const x = parseFloat(areaEl.getAttribute("x"));
@@ -89,14 +134,10 @@ class TextDrawer{
         let strokeWidth = 0;
         let stroke;
 
-        //文字間隔がJSONなら、適する値を取り出す
+        // 文字間隔の解決・文字の大きさ・幅の計算は measure と共通の関数で行う（7.82節）
+        const calc = this._calcAreaText(text, maxWidth, height, styleJson, lang);
         if(this.isObject(styleJson.letterSpacing)){
-            if(Object.keys(styleJson.letterSpacing).includes(`${text.length}`)){
-                styleJson.letterSpacing = styleJson.letterSpacing[text.length];
-            }
-            else{
-                styleJson.letterSpacing = "0px";
-            }
+            styleJson.letterSpacing = calc.letterSpacing;
         }
         if(styleJson.stroke){
             //strokeが定義されていれば
@@ -106,12 +147,11 @@ class TextDrawer{
         }
 
         const textElem = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        const fontSize = this.getFontSize(height, styleJson.fontFamily, lang);
-        let textWidth = this.getTextWidth(text, fontSize, styleJson);
-        if(textWidth > maxWidth){ //テキスト描画時の長さがmaxSizeを超えていたら、圧縮
+        const fontSize = calc.fontSize;
+        const textWidth = calc.width; // 圧縮する場合は maxWidth になっている
+        if(calc.isCompressed){ //テキスト描画時の長さがmaxSizeを超えていたら、圧縮
             textElem.setAttribute("textLength", `${maxWidth}px`); //テキストの長さを設定
             textElem.setAttribute("lengthAdjust", "spacingAndGlyphs"); //文字間隔とグリフの調整を有効にする
-            textWidth = maxWidth;
         }
         //各パラメータを設定
         textElem.textContent = text;
@@ -183,6 +223,74 @@ class TextDrawer{
         return {element: stationName};
     }
     createIconTextByArea(text, x, y, width, height, styleJson, lang='ja', textHeightRatio=1){
+        if(lang == null){ lang = 'ja'; }
+        if(textHeightRatio == null){ textHeightRatio = 1; }
+
+        // ユニットの分割と各ユニットの幅・間隔の計算は measure と共通の関数で行う（7.82節）
+        const layout = this._layoutIconText(text, width, height, styleJson, lang, textHeightRatio);
+        if(!layout) return null;
+        const { units, unitWidths, renderGap, resolvedStyleJson } = layout;
+
+        // ユニットを順番に配置する
+        const iconTextElem = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        let nowX = x;
+        let wholeWidth = 0;
+
+        units.forEach((unit, idx) => {
+            const unitWidth = unitWidths[idx];
+            const isLast = idx === units.length - 1;
+
+            if(unit.type === 'text'){
+                // テキストはcreateByAreaで描画（resolvedStyleJsonでletterSpacingを引き継ぐ）
+                const textObj = this.createByArea(
+                    unit.content,
+                    nowX,
+                    y + (height * (1 - textHeightRatio) / 2),
+                    unitWidth,
+                    height * textHeightRatio,
+                    Object.assign({}, resolvedStyleJson),
+                    lang
+                );
+                if(textObj) iconTextElem.appendChild(textObj.element);
+            } else {
+                // アイコンの描画
+                if(typeof this.iconDict[unit.content] === "string"){
+                    //base64なら
+                    const iconElem = document.createElementNS("http://www.w3.org/2000/svg", "image");
+                    iconElem.setAttribute("href", this.iconDict[unit.content]);
+                    iconElem.setAttribute("x", String(nowX));
+                    iconElem.setAttribute("y", String(y));
+                    iconElem.setAttribute("width", String(unitWidth));
+                    iconElem.setAttribute("height", String(height));
+                    iconTextElem.appendChild(iconElem);
+                } else {
+                    // プリセット型アイコン（iconDictにキーが存在しない場合はスキップ）
+                    const iconParams = this.iconDict[unit.content];
+                    if (iconParams) {
+                        const geometory = { x: nowX, y: y, width: unitWidth, height: height };
+                        // IconDrawer が利用可能な場合はそちらで描画する
+                        let icon = null;
+                        if (this.iconDrawer) {
+                            icon = this.iconDrawer.createIcon(
+                                iconParams.presetType, iconParams.symbol, iconParams.color, geometory
+                            );
+                        }
+                        if (icon) iconTextElem.appendChild(icon);
+                    }
+                }
+            }
+
+            nowX += unitWidth + (isLast ? 0 : renderGap);
+            wholeWidth += unitWidth + (isLast ? 0 : renderGap);
+        });
+
+        return {element: iconTextElem, width: wholeWidth};
+    }
+
+    // アイコン付きの文字を、ユニット（テキスト or アイコン）に分けて各ユニットの幅と間隔を計算する
+    // （createIconTextByArea と measure の共通部分。7.82節）。SVG要素は作らない
+    // 返り値: { units, unitWidths, renderGap, resolvedStyleJson, width: 全体の幅 }。構文エラー・中身が空なら null
+    _layoutIconText(text, width, height, styleJson, lang, textHeightRatio){
         if(lang == null){ lang = 'ja'; }
         if(textHeightRatio == null){ textHeightRatio = 1; }
 
@@ -262,60 +370,14 @@ class TextDrawer{
             }
         }
 
-        // ユニットを順番に配置する
-        const iconTextElem = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        let nowX = x;
+        // 全体の幅（ユニットの幅と間隔を、配置するときと同じ順に足す）
         let wholeWidth = 0;
-
-        units.forEach((unit, idx) => {
-            const unitWidth = unitWidths[idx];
+        unitWidths.forEach((unitWidth, idx) => {
             const isLast = idx === units.length - 1;
-
-            if(unit.type === 'text'){
-                // テキストはcreateByAreaで描画（resolvedStyleJsonでletterSpacingを引き継ぐ）
-                const textObj = this.createByArea(
-                    unit.content,
-                    nowX,
-                    y + (height * (1 - textHeightRatio) / 2),
-                    unitWidth,
-                    height * textHeightRatio,
-                    Object.assign({}, resolvedStyleJson),
-                    lang
-                );
-                if(textObj) iconTextElem.appendChild(textObj.element);
-            } else {
-                // アイコンの描画
-                if(typeof this.iconDict[unit.content] === "string"){
-                    //base64なら
-                    const iconElem = document.createElementNS("http://www.w3.org/2000/svg", "image");
-                    iconElem.setAttribute("href", this.iconDict[unit.content]);
-                    iconElem.setAttribute("x", String(nowX));
-                    iconElem.setAttribute("y", String(y));
-                    iconElem.setAttribute("width", String(unitWidth));
-                    iconElem.setAttribute("height", String(height));
-                    iconTextElem.appendChild(iconElem);
-                } else {
-                    // プリセット型アイコン（iconDictにキーが存在しない場合はスキップ）
-                    const iconParams = this.iconDict[unit.content];
-                    if (iconParams) {
-                        const geometory = { x: nowX, y: y, width: unitWidth, height: height };
-                        // IconDrawer が利用可能な場合はそちらで描画する
-                        let icon = null;
-                        if (this.iconDrawer) {
-                            icon = this.iconDrawer.createIcon(
-                                iconParams.presetType, iconParams.symbol, iconParams.color, geometory
-                            );
-                        }
-                        if (icon) iconTextElem.appendChild(icon);
-                    }
-                }
-            }
-
-            nowX += unitWidth + (isLast ? 0 : renderGap);
             wholeWidth += unitWidth + (isLast ? 0 : renderGap);
         });
 
-        return {element: iconTextElem, width: wholeWidth};
+        return { units, unitWidths, renderGap, resolvedStyleJson, width: wholeWidth };
     }
 
     getTextWidth(text, fontSize, styleJson){

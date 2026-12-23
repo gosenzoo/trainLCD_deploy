@@ -6985,3 +6985,41 @@ LCD表示の「ホーム案内」ページ（`Drawer/pageInput/tokyu/body/platfo
 | ファイル | 変更内容 |
 |---|---|
 | `public/Drawer/src/utility/TextDrawer.js` | `getTextWidth` で計測用の `canvas` を使い回し、計測結果を覚えておく。フォントの読み込み完了時に覚えた結果を捨てる |
+
+### 7.82 LCD表示の textBox で、サイズの試算中は文字・アイコンの要素を作らない
+
+**問題**: 乗換路線が多い駅（1駅に 6〜8 路線）があると、LCD表示（`display.html`）の再描画が特に重くなる。
+
+**原因**: `TextBoxObj`（`lcdParts="textBox"`）は、サイズを決めるたびに文字・アイコンの SVG 要素を作り直している。
+
+- 生成時（自然サイズの確定）、`setSize`（親の `ArrangeObj` などによる配置の試算。入れ子と列そろえで何度も呼ばれる）、`getElement`（出力）のそれぞれで `_render` を呼び、毎回 `TextDrawer.create` で要素を作る。出力に使われるのは最後の1回だけで、それ以外は幅を知るためだけに作って捨てている
+- 乗換路線が約 8 個ある駅の `transfers.svg` での実測（再描画1回）: 画面に出る文字の要素 42 個に対して 936 回、路線アイコン 8 個に対して 288 回作っている。`defaultLineSVG.svg` でも文字 854 回・アイコン 330 回
+- 再描画1回あたりの JS の時間は、乗換路線が多いと `transfers.svg` で 約4ms → 約14ms、`defaultLineSVG.svg` で 約14ms → 約25ms に増える（PC での実測）
+
+**対応**: 「幅を求める」と「要素を作る」を分ける。試算中は幅の計算だけを行い、要素を作るのは出力時（`getElement`）の1回だけにする。
+
+幅はもともと要素からではなく、`getTextWidth`（計測用 `canvas` の `measureText`。7.81節で結果を使い回す）と数値の計算だけで求めている。要素を作らなくても同じ値が得られる。
+
+1. **`TextDrawer` に、幅だけを返す関数 `measure(text, params)` を足す**
+   - 引数は `create` にパラメータオブジェクトを渡すときと同じ（`x`・`y`・`width`・`height`・`styleJson`・`lang`・`axis`・`spacing`・`base`・`textHeightRatio`）
+   - 返り値は `create` と同じ規則で、`element` を含まないもの
+     - 通常の文字: `{ width }`（領域より長ければ領域の幅）
+     - アイコン付きの文字（`:` を含む）: `{ width }`（各ユニットの幅と間隔の合計）。`:` の数が合わない、または中身が空のときは `create` と同じく `null`
+     - 縦書き（`axis="vertical"`）: `{}`（`create` も幅を返さない）
+   - `create` と `measure` で計算がずれないよう、幅の計算（通常の文字の幅、アイコン付きの文字の各ユニットの幅と間隔）は共通の内部関数にまとめ、両方から使う。計算式そのものは変えない
+2. **`TextBoxObj` は、試算中は `measure` だけを使う**（`lcd-flex` が有効な textBox。既定で有効）
+   - 生成時: `measure` で自然サイズを確定する（要素は作らない）
+   - `setSize`: `measure` で実際の幅を求めて返す（要素は作らない）
+   - `getElement`: 確定したサイズで `create` を1回だけ呼び、要素を作る（今までどおり）
+3. **`lcd-flex="false"` の textBox は今までどおり**: 生成時に1回だけ要素を作り、`setSize` では比率を保った縮小率だけを計算する。もともと作り直しをしておらず、生成直後の要素に影（`shadowId`）を適用する処理もあるため変えない
+
+- 変えないもの: `ArrangeObj`・`SlotObj`・`GroupObj` などの配置の計算、試算の回数と順序、幅の計算式、`create` の引数・返り値、最終的に出力される文字・アイコンの要素
+- 出力される SVG の違い: `lcd-flex` が有効な textBox のプリセット型アイコンが影（`shadowId`）の対象になっているとき、今は捨てられる側の要素にだけ影の色が計算され、どこからも参照されないグラデーションの定義（`_mulShadow_〜`）が `defs` に残っている。変更後はこの使われない定義が作られなくなり、あわせて `_mulShadow_〜` の連番がずれることがある。画面の見た目は変わらない
+- 対象は `public/Drawer/src/` 配下のみ。`TextBlockObj`（`lcdParts="text"`）・乗換ウィジェット・番号アイコンなど、ほかの `TextDrawer.create` の呼び出しは変えない
+
+#### 変更するファイル
+
+| ファイル | 変更内容 |
+|---|---|
+| `public/Drawer/src/utility/TextDrawer.js` | 幅だけを返す `measure` を追加。`createByArea`・`createIconTextByArea` の幅の計算を内部関数にまとめ、`create` 側と `measure` 側の両方から使う |
+| `public/Drawer/src/objects/TextBoxObj.js` | `lcd-flex` が有効なとき、生成時と `setSize` では `measure` で幅だけを求め、要素は `getElement` で1回だけ作る |
