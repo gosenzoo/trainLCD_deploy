@@ -29,6 +29,15 @@
                 <feMergeNode in="SourceGraphic"/>
             </feMerge>
         </filter>
+        <!-- 路線図の線の外枠（7.83節）: 線を色ごと太らせて暗くし、その上に元の線を重ねる。暗さは feColorMatrix の 0.5 で決める -->
+        <filter id="lineOutline" color-interpolation-filters="sRGB">
+            <feMorphology in="SourceGraphic" operator="dilate" radius="2" result="DILATED" />
+            <feColorMatrix in="DILATED" type="matrix" values="0.5 0 0 0 0  0 0.5 0 0 0  0 0 0.5 0 0  0 0 0 1 0" result="OUTLINE" />
+            <feMerge>
+                <feMergeNode in="OUTLINE" />
+                <feMergeNode in="SourceGraphic" />
+            </feMerge>
+        </filter>
         <filter id="dropShadow" x="-50%" y="-50%" width="200%" height="200%">
             <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="black" flood-opacity="0.5"/>
         </filter>
@@ -46,7 +55,8 @@
 
 
     <!-- 路線ベース右向き -->
-    <g lcdParts="arrange" isDraw="whole.direction == 0" arrange-axis="x" arrange-interval="0" lcd-holAlign="right" shadowId="inner, outer" filter="url(#outline)">
+    <g lcdParts="arrange" isDraw="whole.direction == 0" arrange-axis="x" arrange-interval="0" lcd-holAlign="right" shadowId="inner, outer" filter="url(#lineOutline)">
+        <!-- 長方形は shape-rendering="crispEdges" で端をぼかさずに描く（重なった繋ぎ目だけ外枠が濃くなるのを防ぐ。7.83節） -->
         <rect lcdParts="arrangeArea" x="0" y="840" width="1920" height="42" fill="rgba(221, 221, 221, 0.2)" />
 
         <!-- 路線ベース根本 -->
@@ -56,7 +66,7 @@
             <!-- <rect lcdParts="static" isDraw="(overLine.rootSection.type == 0) and (overLine.rootSection.isConnect)" lcd-noFilter="true" noFilterZ="down" lcd-color="url(#lineShadowLeft)" shadowId="" x="0" y="721" width="143" height="87" fill="url(#lineShadowLeft)" /> -->
             <path lcdParts="static" isDraw="overLine.rootSection.type == 0" d="M 180 840 V 882 H 158 a 21 21 0 0 1 -21 -21 a 21 21 0 0 1 21 -21 Z" fill="rgba(0, 0, 0, 1)" />
             <!-- 1:進行方向でないかつ続く(端に届く) -->
-            <rect lcdParts="static" isDraw="overLine.rootSection.type == 1" x="0" y="840" width="180" height="42" fill="rgba(227,127,127,0.4)" />
+            <rect lcdParts="static" shape-rendering="crispEdges" isDraw="overLine.rootSection.type == 1" x="0" y="840" width="180" height="42" fill="rgba(227,127,127,0.4)" />
             <!-- 路線ベース路線名テキスト左側 -->
             <!-- 日本語 -->
             <!-- <rect lcdParts="textBox" lcdText="#{overLine.rootSection.lineName}" visible="langId &lt;= 1" isDraw="isDrawLineName" lcd-noFilter="true" lcd-color="overLine.rootSection.lineNameColor" x="25" y="675" width="115" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' /> -->
@@ -67,8 +77,8 @@
         <g lcdParts="group" lcd-arg="section:overLine.sections" argDirection="0">
             <rect lcdParts="groupArea" x="0" y="840" width="78" height="42" fill="rgba(221, 221, 221, 0.2)" />
             <!-- 長方形 -->
-            <rect lcdParts="static" isDraw="$section.type == 0" lcd-color="$section.color1" x="-1" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
-            <rect lcdParts="static" isDraw="$section.type == 0" lcd-color="$section.color2" x="38" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
+            <rect lcdParts="static" shape-rendering="crispEdges" isDraw="$section.type == 0" lcd-color="$section.color1" x="-1" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
+            <rect lcdParts="static" shape-rendering="crispEdges" isDraw="$section.type == 0" lcd-color="$section.color2" x="38" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
             <!-- 路線ベース路線名テキスト中間 -->
             <!-- 日本語 -->
             <!-- <rect lcdParts="textBox" lcdText="#{$section.lineName}" visible="langId &lt;= 1" isDraw="isDrawLineName" lcd-noFilter="true" lcd-color="$section.lineNameColor" x="54" y="675" width="102" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' /> -->
@@ -96,7 +106,8 @@
         </g>
     </g>
     <!-- 路線ベース左向き -->
-    <g lcdParts="arrange" isDraw="whole.direction == 1" arrangeDirection="1" arrange-axis="x" arrange-interval="0" shadowId="inner, outer" filter="url(#outline)">
+    <g lcdParts="arrange" isDraw="whole.direction == 1" arrangeDirection="1" arrange-axis="x" arrange-interval="0" shadowId="inner, outer" filter="url(#lineOutline)">
+        <!-- 長方形は shape-rendering="crispEdges" で端をぼかさずに描く（重なった繋ぎ目だけ外枠が濃くなるのを防ぐ。7.83節） -->
         <rect lcdParts="arrangeArea" x="0" y="840" width="1920" height="42" fill="rgba(221, 221, 221, 0.2)" />
 
         <!-- 路線ベース根本 -->
@@ -106,7 +117,7 @@
             <!-- <rect lcdParts="static" isDraw="(overLine.rootSection.type == 0) and (overLine.rootSection.isConnect)" lcd-noFilter="true" noFilterZ="down" lcd-color="url(#lineShadowRight)" shadowId="" x="1777" y="721" width="143" height="87" fill="url(#lineShadowRight)" /> -->
             <path lcdParts="static" isDraw="overLine.arrowSection.type == 0" d="M 1740 840 V 882 H 1762 a 21 21 0 0 0 21 -21 a 21 21 0 0 0 -21 -21 Z" fill="rgba(0, 0, 0, 1)" />
             <!-- 1:進行方向でないかつ続く(端に届く) -->
-            <rect lcdParts="static" isDraw="overLine.arrowSection.type == 1" x="1740" y="840" width="180" height="42" fill="rgba(221, 221, 221, 0.2)" />
+            <rect lcdParts="static" shape-rendering="crispEdges" isDraw="overLine.arrowSection.type == 1" x="1740" y="840" width="180" height="42" fill="rgba(221, 221, 221, 0.2)" />
             <!-- 路線ベース路線名テキスト右側 -->
             <!-- 日本語 -->
             <!-- <rect lcdParts="textBox" lcdText="#{rootSection.lineName}" visible="langId &lt;= 1" isDraw="isDrawLineName" lcd-noFilter="true" lcd-color="rootSection.lineNameColor" x="1780" y="675" width="115" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' /> -->
@@ -117,8 +128,8 @@
         <g lcdParts="group" lcd-arg="section:overLine.sections">
             <rect lcdParts="groupArea" x="0" y="840" width="78" height="42" fill="rgba(221, 221, 221, 0.2)" />
             <!-- 長方形 -->
-            <rect lcdParts="static" isDraw="$section.type == 0" lcd-color="$section.color2" x="-1" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
-            <rect lcdParts="static" isDraw="$section.type == 0" lcd-color="$section.color1" x="38" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
+            <rect lcdParts="static" shape-rendering="crispEdges" isDraw="$section.type == 0" lcd-color="$section.color2" x="-1" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
+            <rect lcdParts="static" shape-rendering="crispEdges" isDraw="$section.type == 0" lcd-color="$section.color1" x="38" y="840" width="41" height="42" fill="rgba(227,127,127,0.4)" />
             <!-- 路線ベース路線名テキスト中間 -->
             <!-- 日本語 -->
             <!-- <rect lcdParts="textBox" lcdText="#{$section.lineName}" visible="langId &lt;= 1" isDraw="isDrawLineName" lcd-noFilter="true" lcd-color="$section.lineNameColor" x="54" y="675" width="102" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' /> -->

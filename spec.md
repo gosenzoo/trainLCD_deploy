@@ -7023,3 +7023,60 @@ LCD表示の「ホーム案内」ページ（`Drawer/pageInput/tokyu/body/platfo
 |---|---|
 | `public/Drawer/src/utility/TextDrawer.js` | 幅だけを返す `measure` を追加。`createByArea`・`createIconTextByArea` の幅の計算を内部関数にまとめ、`create` 側と `measure` 側の両方から使う |
 | `public/Drawer/src/objects/TextBoxObj.js` | `lcd-flex` が有効なとき、生成時と `setSize` では `measure` で幅だけを求め、要素は `getElement` で1回だけ作る |
+
+### 7.83 路線図の線の外枠を区間の路線色を暗くした色にし、繋ぎ目のでっぱりをなくす
+
+LCD の路線図（詳細路線図 `defaultLineSVG.svg`・全体路線図 `overLineSVG.svg`）の線（路線ベース）の外枠について、次の2点を変える。テンプレート SVG だけの変更で、`Drawer`・`Controller` のコードと描画データ（`drawParams`）は変えない。
+
+#### 1. 外枠の色
+
+**これまで**: 線全体に掛けた `outline` フィルターが、線の形を 2 だけ太らせて黒で塗っていた。外枠はどの区間でも黒だった。
+
+**これから**: 外枠は、その場所の線の色を暗くした色にする。区間ごとに路線色が違えば、外枠も区間ごとに変わる（通過済みのグレーの区間は暗いグレー）。
+
+- 路線図の線専用のフィルター `lineOutline` を、`defaultLineSVG.svg`・`overLineSVG.svg` の `<defs>` に追加する
+
+  ```xml
+  <filter id="lineOutline" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceGraphic" operator="dilate" radius="2" result="DILATED" />
+      <feColorMatrix in="DILATED" type="matrix" values="0.5 0 0 0 0  0 0.5 0 0 0  0 0 0.5 0 0  0 0 0 1 0" result="OUTLINE" />
+      <feMerge>
+          <feMergeNode in="OUTLINE" />
+          <feMergeNode in="SourceGraphic" />
+      </feMerge>
+  </filter>
+  ```
+
+  - 線を色ごと 2 だけ太らせ（`feMorphology`）、明るさを 0.5 倍にして（`feColorMatrix`）、その上に元の線を重ねる。外枠の太さはこれまでと同じ 2
+  - 暗さは `feColorMatrix` の `0.5`（3か所）で決める。小さくするほど暗くなる
+  - 線には立体感のグラデーション（`mulShadow`）が掛かっているため、外枠も上側がやや明るく、下側がやや暗くなる
+- 路線ベースの `arrange`（右向き・左向きの2つ）の `filter` を `url(#outline)` から `url(#lineOutline)` に変える
+- 既存の `outline` フィルター（黒の外枠）は変えない。ヘッダーと各ページに同じ ID の定義があり、`Drawer` は先に出たヘッダー側の定義だけを使う（`_collectDefs`）。種別変更ページ（`trainTypeChange.svg`）がこの黒の外枠を使っているため、別の ID にして影響が出ないようにする
+- **「(分)」「(min)」の文字にはフィルターを掛けない**: 詳細路線図の前方端にある「(分)」「(min)」の textBox（右向き・左向きで計4つ）に `lcd-noFilter="true"` を付ける。これまではこの文字にも黒の外枠が付いていたが、意図した表示ではなかった。全体路線図の「(分)」「(min)」にはすでに付いている
+
+#### 2. 区間の繋ぎ目のでっぱり
+
+**問題**: 区間の繋ぎ目（駅の位置と駅間の中央。詳細路線図では 105 ごと）で、線の上下の外枠が濃く出っ張って見える。
+
+**原因**: 区間の長方形は、隙間が出ないよう隣と 2 ずつ重ねてある（例: `x="-1" width="107"` と `x="104" width="107"`）。線の上下の端は画面の画素の途中に来るため半透明にぼかされ、重なった部分だけぼかしが二重になって濃くなる。外枠フィルターはその濃さをそのまま太らせるので、繋ぎ目だけ外枠が濃くなる（実測: 線の下側の外枠の一番外の行で、不透明度が通常 90 に対し繋ぎ目は 141。最大 255）。
+
+**対応**: 路線ベースの中の長方形（`<rect lcdParts="static">`）に `shape-rendering="crispEdges"` を付け、端をぼかさずに描く。重なっていても濃さが変わらなくなる。
+
+| 対象 | 付ける | 理由 |
+|---|---|---|
+| 区間の長方形（`$section.type == 0` の2つ） | ○ | 繋ぎ目の原因 |
+| 両端の長方形（「続く(端に届く)」の `rect`） | ○ | 隣の区間と重なる長方形のため |
+| 両端の丸い部品・矢印（`path`・`polygon`） | × | 曲線・斜めの線がギザギザになるため |
+| 省略記号（はしょり。`$section.type == 1` の `path`） | × | 同上 |
+| 両端の影（`lcd-noFilter="true"` のグラデーションの `rect`） | × | フィルターの外にあり、外枠に関係しないため |
+
+- 長方形の上下の端が画素に揃えられるため、線の位置が最大で半画素ほど動く
+- 丸い部品・矢印・省略記号と隣の長方形との繋ぎ目には、ごく小さな段差が残ることがある
+
+#### 変更するファイル
+
+| ファイル | 変更内容 |
+|---|---|
+| `public/Drawer/pageInput/tokyu/body/defaultLineSVG.svg` | `lineOutline` フィルターを追加し、路線ベースの `arrange` の `filter` を差し替える。長方形に `shape-rendering="crispEdges"` を付ける。「(分)」「(min)」に `lcd-noFilter="true"` を付ける |
+| `public/Drawer/pageInput/tokyu/body/overLineSVG.svg` | `lineOutline` フィルターを追加し、路線ベースの `arrange` の `filter` を差し替える。長方形に `shape-rendering="crispEdges"` を付ける |
+| `public/Drawer/pageInput/JR_central/body/defaultLineSVG.svg`・`overLineSVG.svg` | 東急のテンプレートと同じ変更をする（作業中のレイアウト。現時点で路線ベースの記述は東急と同じ） |
