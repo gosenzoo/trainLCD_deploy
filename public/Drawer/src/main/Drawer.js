@@ -10,10 +10,14 @@ class Drawer {
     }
 
     // 初期化。全リソースはindex側でロード済みのものを受け取る
-    load(drawParams, iconList, numIconPresets, iconPresets, headerSVG, bodySVGMap) {
+    // animTypes: 表示タイプごとのアニメーション種別の定義（langAnim.json。7.84節）。省略時は従来の動き
+    load(drawParams, iconList, numIconPresets, iconPresets, headerSVG, bodySVGMap, animTypes) {
         console.log(drawParams);
         this._drawParams = drawParams;
         this.iconList = iconList;
+        // アニメーション種別の定義を保持し、言語切替アニメーションを行う LcdAnimator に伝える
+        this._animTypes = animTypes || {};
+        if (window.lcdAnimator && window.lcdAnimator.setAnimTypes) window.lcdAnimator.setAnimTypes(this._animTypes);
 
         // url(./defs.svg#id) → url(#id) に正規化し、funcDef/funcCallを事前展開してからヘッダーSVGを保持
         this._normalizeSVGDefsRefs(headerSVG);

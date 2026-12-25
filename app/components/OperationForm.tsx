@@ -35,6 +35,34 @@ const OperationForm: React.FC<operationFormType> = ({setting, setSetting}) => {
             _setting.operationDict[effectiveKey][field] = value as never
         }
         setSetting(_setting)
+        // 表示タイプを変えたら、その表示タイプの文字送りの順番・時間に置き換える（7.84節）
+        if (field === 'displayType' && typeof value === 'string') applyLangAnim(value)
+    }
+
+    // 表示タイプの langAnim.json を読み、「ページ・言語」の言語の表（dispConfig.langIdList）を置き換える。
+    // 読めなかったとき・中身が正しくないときは何もしない
+    const applyLangAnim = async (displayType: string) => {
+        try {
+            const res = await fetch(`/Drawer/pageInput/${encodeURIComponent(displayType)}/langAnim.json`)
+            if (!res.ok) return
+            const langAnim = await res.json()
+            const list: unknown = langAnim?.langIdList
+            if (!Array.isArray(list) || list.length === 0) return
+            // 数値の4項目がそろっている行だけを使う
+            const langIdList: langIdEntryType[] = list
+                .filter(e => e && ['langId', 'displayTime', 'transTime', 'gapTime'].every(k => typeof e[k] === 'number'))
+                .map(e => ({ langId: e.langId, displayTime: e.displayTime, transTime: e.transTime, gapTime: e.gapTime }))
+            if (langIdList.length === 0) return
+            // 読み込みの間に行われたほかの変更を消さないよう、最新の設定に対して置き換える
+            setSetting(prev => {
+                if (!prev.dispConfig) return prev
+                const next: settingType = structuredClone(prev)
+                next.dispConfig.langIdList = langIdList
+                return next
+            })
+        } catch {
+            // 読めなかったときは置き換えない
+        }
     }
 
     // 列車の編集画面（7.75節）で号車リスト・オフセットをまとめて変える。「すべての運用に適用」なら全運用に反映する

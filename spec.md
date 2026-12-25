@@ -7080,3 +7080,139 @@ LCD の路線図（詳細路線図 `defaultLineSVG.svg`・全体路線図 `overL
 | `public/Drawer/pageInput/tokyu/body/defaultLineSVG.svg` | `lineOutline` フィルターを追加し、路線ベースの `arrange` の `filter` を差し替える。長方形に `shape-rendering="crispEdges"` を付ける。「(分)」「(min)」に `lcd-noFilter="true"` を付ける |
 | `public/Drawer/pageInput/tokyu/body/overLineSVG.svg` | `lineOutline` フィルターを追加し、路線ベースの `arrange` の `filter` を差し替える。長方形に `shape-rendering="crispEdges"` を付ける |
 | `public/Drawer/pageInput/JR_central/body/defaultLineSVG.svg`・`overLineSVG.svg` | 東急のテンプレートと同じ変更をする（作業中のレイアウト。現時点で路線ベースの記述は東急と同じ） |
+
+---
+
+### 7.84 JR東海の表示タイプを追加し、文字送り（言語切替アニメーション）を表示タイプごとのファイルで決める
+
+実物の動画（`refdata/jrc.mp4`）をもとに、JR東海の LCD を表示できるようにする。今回 JR東海の形にするのはヘッダーだけで、ボディ（路線図・乗換案内など）は東急と同じ内容のテンプレートを使う。
+
+#### 1. 表示タイプ `JR_central`
+
+| 場所 | 変更 |
+|---|---|
+| 運用設定の「表示タイプ」セレクト（7.52節） | 選択肢に「JR東海」（`JR_central`）を追加する |
+| `display.html` の `SUPPORTED_DISPLAY_TYPES` | `'JR_central'` を追加する |
+| `display.html` の `LAYOUT_IMAGE_SIZE` | `JR_central: { width: 1920, height: 1080 }` を追加する |
+| `public/Drawer/pageInput/JR_central/header/headerSVG.svg` | JR東海のヘッダー（下の 2.） |
+| `public/Drawer/pageInput/JR_central/body/*.svg` | 東急のボディと同じ内容のまま使う |
+
+描画に使うレイアウトの決め方（駅一覧の最初の駅の運用の表示タイプ）は 7.52節のまま変えない。
+
+#### 2. JR東海のヘッダーテンプレート
+
+東急の `headerSVG.svg` と同じ構造（グループの入れ子・パーツの種類・`isDraw` / `visible` の条件・参照する描画データ）のまま、要素の位置・大きさ・色と固定要素だけを変える。座標は 1920×1080、ヘッダーは東急と同じ y=0〜350 に収める。
+
+**固定要素**
+
+| 要素 | 内容 |
+|---|---|
+| 背景 | 白に近い淡い青のグラデーション（東急の黒い背景・金属風の枠のグラデーションは使わない） |
+| 上端の線 | 赤の細い帯（y=0〜約20） |
+| 下端の線 | **路線色**の帯（y=約326〜340）。色は `whole.lineColor`（下の「描画データ」） |
+| 種別の箱 | 角丸の長方形 1 枚（`whole.trainTypeBackColor`）。東急の縁取り・乗算グラデーションの長方形は削除する |
+| 号車の箱 | 灰色の角丸の長方形 1 枚。縁取りの長方形は削除する |
+
+**配置**（動画に写っている「長時間停車中」の状態。x, y は左上のおよその位置）
+
+| パーツ | 位置 | 見た目 |
+|---|---|---|
+| 種別 | 左上（x=22, y=22, 幅368, 高さ106） | 白文字・太字 |
+| 種別補足 | 種別の箱の下（x=24, y=134, 幅364, 高さ40。上段の行先と重ならないよう、東急と同じく箱の下に置く） | 濃い灰色の文字 |
+| 号車の数字 | 右上（x=1793, y=22, 幅110, 高さ103） | 白文字 |
+| 「号車」 | 号車の箱の下 | 灰色の小さい文字 |
+| 「Car No.」 | 号車の箱の左 | 灰色の小さい文字 |
+| 行先名（漢字・かな） | 中央（x=380〜1490, y=130〜315） | 濃い灰色・太字・中央揃え |
+| 行先名（英語） | 「Bound for」の右から（x=375〜1490） | 濃い灰色・太字・左揃え |
+| 「Bound for」 | 左（x=22〜365, y=215〜300） | 濃い灰色・太字 |
+| 「行」「ゆき」 | 右下（x=1733〜1898, y=222〜310） | 灰色・太字 |
+| ナンバリング | 行先名の右（x=1527, y=138, 幅173, 高さ173） | 東急と同じ部品 |
+| 経由・方面（`viaText`） | 上段の中央（x=420〜1560, y=30〜110） | 濃い灰色の小さい文字 |
+
+- 東急では「ゆき」が漢字・かな共通の 1 要素だが、JR東海は漢字のとき「行」、かなのとき「ゆき」と表示するため、textBox を 2 つに分ける（固定文字の要素の追加）
+- 「長時間停車中でない」状態の上段の行先（並べて配置するグループ）は、行先名が漢字・かな共通で漢字のため「行」だけにする（並べる要素は非表示でも場所を取るので、2 つに分けない）
+- 東急の「for」は「Bound for」にする
+- 走行中など「長時間停車中でない」状態は動画に写っていないため、同じ見た目の規則で配置する: 上段の中央に行先（「〇〇 行 / ゆき」「Bound for 〇〇」）、左に「つぎは」「まもなく」「ただいま」「Next」など、中央に駅名、右にナンバリング
+- 中国語・韓国語の要素は東急と同じく残す（位置は日本語・英語の同じ役割の要素に合わせる）
+- 文字のフォントは東急と同じ指定（日本語 `BIZ UDGothic`、英語 `sans-serif`）
+- くるくる（`kuru`）の基準位置: 発生は文字の箱の上端、消失はヘッダー下端の路線色の線の上端（`lcd-kuruTop` / `lcd-kuruBottom` で指定）
+
+**描画データ**
+
+`whole.lineColor`（文字列）を追加する。ヘッダーに表示する駅へ向かう区間の路線の色（`ProgressController._arrivingLineColor(displayStation)`。ホーム案内の `train.lineColor` と同じ値）。路線が決まらないときは空文字で、テンプレートに書いた色のまま表示する。東急のヘッダーでは使わない。
+
+#### 3. 文字送りの設定ファイル
+
+表示タイプごとに、文字送りの順番・時間・種類をまとめたファイルを置く。
+
+- 場所: `public/Drawer/pageInput/[表示タイプ]/langAnim.json`（`tokyu` と `JR_central` の 2 つ）
+
+```json
+{
+  "langIdList": [
+    { "langId": 0, "displayTime": 3470, "transTime": 530, "gapTime": 0 }
+  ],
+  "animTypes": {
+    "kuru": {
+      "kind": "kuru",
+      "in":  { "delay": 0, "duration": 530, "easing": "ease-in-out" },
+      "out": { "delay": 0, "duration": 400, "easing": "linear" }
+    }
+  }
+}
+```
+
+| 項目 | 内容 |
+|---|---|
+| `langIdList` | 言語の順番と時間。`dispConfig.langIdList`（`langIdEntryType[]`）と同じ形 |
+| `animTypes` | 省略可。アニメーション種別（テンプレートの `lcd-animType` の値）ごとの動き。キーが種別の名前 |
+| `animTypes[名前].kind` | 動きの種類。`"kuru"`（縦に伸び縮み＋不透明度）か `"fade"`（不透明度） |
+| `animTypes[名前].in` / `.out` | 発生 / 消失。`delay`: 言語切替の開始から動き始めるまでの時間(ms)、`duration`: 動く時間(ms)、`easing`: CSS の `animation-timing-function` の値 |
+
+**使われ方**
+
+1. **エディタ**: 運用設定の編集フォームで「表示タイプ」を変えたとき、変えた先の表示タイプの `langAnim.json` を読み、`dispConfig.langIdList` をその `langIdList` で置き換える（「ページ・言語」の言語の表がその内容になる。その後に手で変えてもよい）。読めなかったときは置き換えない。「運用追加」ポップアップでは置き換えない
+2. **LCD表示**（`display.html`）: 描画に使うレイアウトの表示タイプの `langAnim.json` を読み、`animTypes` を `Drawer` に渡す。言語の順番・表示時間はこれまでどおり `dispConfig.langIdList` を使う
+
+**アニメーションの決め方**（`LcdPartsObj._applyVisibleAnim` → `LcdAnimator`）
+
+- 要素の `lcd-animType` の名前が `animTypes` にあれば、その `kind` の動きを `in` / `out` の `delay`・`duration`・`easing` で行う
+- 無ければこれまでどおり（7.3節「テキスト遷移アニメーション」）: `kuru` / `fade` / `nothing` を、言語ごとの `transTime`・`gapTime` で行う（消失はすぐ開始、発生は `gapTime` 後に開始、どちらも `transTime`・一定速度）
+- 言語の 1 周期（`displayTime` + `transTime` + `gapTime`）の数え方は変えない
+
+**東急**（`tokyu/langAnim.json`）: 現状どおり。`langIdList` は設定の初期値（`initSettingObject`）と同じ 5 言語、`animTypes` は書かない。
+
+| langId | displayTime | transTime | gapTime |
+|---|---|---|---|
+| 0（漢字） | 4000 | 400 | 100 |
+| 1（かな） | 1500 | 400 | 100 |
+| 2（英語） | 4000 | 400 | 100 |
+| 3（中国語） | 1500 | 400 | 100 |
+| 4（韓国語） | 1500 | 400 | 100 |
+
+**JR東海**（`JR_central/langAnim.json`）: 動画の実測値（誤差 ±約30ms）。順番は 漢字 → かな → 英語、切替の間隔はどれも 4.0 秒（`displayTime` 3470 + `transTime` 530 + `gapTime` 0）。
+
+| 種別の名前 | kind | 使う要素 | 発生（delay / duration / easing） | 消失（delay / duration / easing） |
+|---|---|---|---|---|
+| `kuru` | kuru | 行先名・駅名 | 0 / 530 / ease-in-out | 0 / 400 / linear |
+| `fade` | fade | 種別・種別補足・そのほか下の 3 つ以外 | 100 / 280 / linear | 100 / 280 / linear |
+| `fadeLabel` | fade | 「Bound for」「つぎは」「Next」など左の文字、上段の行先 | 100 / 130 / linear | 400 / 130 / linear |
+| `fadeSuffix` | fade | 「行」「ゆき」 | 170 / 230 / linear | 300 / 170 / linear |
+| `fadeCar` | fade | 「号車」「Car No.」 | 200 / 130 / linear | 200 / 130 / linear |
+
+- 「行」→「ゆき」は実測では同時に約 270ms かけて入れ替わるが、発生・消失を言語の組み合わせで分けないため、上の 1 組の値で近似する。「号車」⇔「Car No.」も 2 回の実測の中間の値にしている
+- 動画で測れたのは「長時間停車中」の状態だけ。「つぎは」「Next」などは「Bound for」と同じ値、駅名は行先名と同じ値にする
+
+#### 変更するファイル
+
+| ファイル | 変更 |
+|---|---|
+| `public/Drawer/pageInput/JR_central/header/headerSVG.svg` | JR東海のヘッダーにする |
+| `public/Drawer/pageInput/tokyu/langAnim.json`・`JR_central/langAnim.json` | 新規 |
+| `public/display.html` | 表示タイプ `JR_central` の追加、`langAnim.json` の読み込み |
+| `public/LcdSimulator/src/LcdSimulator.js`・`public/Drawer/src/main/Drawer.js` | `animTypes` を受け取って保持する |
+| `public/Drawer/src/utility/Animator.js` | `LcdAnimator.setAnimTypes` を追加し、`animTypes` にある種別は `delay`・`duration`・`easing` で動かす（`LcdPartsObj.js` は変更なし。種別の名前をそのまま `LcdAnimator` に渡している）。途中でやめたアニメーションの完了処理が後で動かないよう外す |
+| `public/Controller/src/obj/ProgressController.js` | `whole.lineColor` を追加する |
+| `app/components/OperationFields.tsx` | 「表示タイプ」に「JR東海」を追加する |
+| `app/components/OperationForm.tsx` | 「表示タイプ」を変えたときに `dispConfig.langIdList` を置き換える |
+| `app/components/DispConfig.tsx` | 言語の表が置き換えで短くなり、選択中の行が無くなったときは未選択として扱う |

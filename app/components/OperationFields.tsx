@@ -152,6 +152,8 @@ const OperationFields: React.FC<operationFieldsType> = ({ operation, onValue, on
                 <label>表示タイプ</label>
                 <select onChange={(e) => onValue('displayType', e.target.value)} value={operation.displayType || 'tokyu'}>
                     <option value="tokyu">東急</option>
+                    {/* JR東海（7.84節） */}
+                    <option value="JR_central">JR東海</option>
                 </select>
             </div>
         </>

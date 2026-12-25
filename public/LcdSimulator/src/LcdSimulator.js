@@ -17,6 +17,7 @@ class LcdSimulator {
      *   @param {object}  drawerResources.iconPresets     - アイコンプリセットSVGマップ
      *   @param {SVGElement} drawerResources.headerSVG    - ヘッダーSVG
      *   @param {Map}     drawerResources.bodySVGMap      - ボディSVGマップ
+     *   @param {object}  [drawerResources.animTypes]     - アニメーション種別の定義（langAnim.json。7.84節）
      */
     constructor(settings, pageParams, langParams, drawer, svgEl, drawerResources) {
         this._drawer = drawer;
@@ -34,7 +35,9 @@ class LcdSimulator {
             drawerResources.numIconPresets,
             drawerResources.iconPresets,
             drawerResources.headerSVG,
-            drawerResources.bodySVGMap
+            drawerResources.bodySVGMap,
+            // 表示タイプごとのアニメーション種別の定義（無ければ従来の動き）
+            drawerResources.animTypes
         );
 
         // 言語タイマー発火時: Drawerの言語切替アニメーションを起動する

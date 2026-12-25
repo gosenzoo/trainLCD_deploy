@@ -466,6 +466,8 @@ class ProgressController {
             trainTypeSubText: operation.trainTypeSub    || "",
             trainTypeSubTextEng: operation.trainTypeSubEng || "",
             trainTypeBackColor: operation.trainTypeBackColor || "",
+            // 表示する駅へ向かう区間の路線の色（JR東海のヘッダー下端の線に使う。7.84節）。決まらなければ空文字
+            lineColor: this._arrivingLineColor(displayStation),
             isStart: this.isStart,
             nowStation: {
                 name:     displayStation.name,

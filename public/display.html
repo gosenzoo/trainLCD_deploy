@@ -77,7 +77,7 @@
 
         // 対応している表示タイプ（Drawer/pageInput/[表示タイプ]/ にレイアウトのファイルがあるもの。7.52節）。
         // これ以外・未設定の表示タイプは東急として扱う
-        const SUPPORTED_DISPLAY_TYPES = ['tokyu'];
+        const SUPPORTED_DISPLAY_TYPES = ['tokyu', 'JR_central'];
         const DEFAULT_DISPLAY_TYPE = 'tokyu';
         const toDisplayType = (type) => SUPPORTED_DISPLAY_TYPES.includes(type) ? type : DEFAULT_DISPLAY_TYPE;
 
@@ -129,7 +129,7 @@
         // 「表示設定」ポップアップ（7.56節）と、今の画面送り・手動操作を許可（ポップアップで変えられる。保存はしない）
         let settingPopup = null;
         // 画像保存（7.65節）。画像の解像度は実際の画面の大きさによらず、レイアウト（表示タイプ）ごとに決める
-        const LAYOUT_IMAGE_SIZE = { tokyu: { width: 1920, height: 1080 } };
+        const LAYOUT_IMAGE_SIZE = { tokyu: { width: 1920, height: 1080 }, JR_central: { width: 1920, height: 1080 } };
         let lcdCapture = null;
         let captureSize = LAYOUT_IMAGE_SIZE.tokyu;
         const captureLcd = () => { if (lcdCapture) lcdCapture.captureAndPreview(displaySVG, captureSize); };
@@ -238,6 +238,17 @@
             return { headerSVG, bodySVGMap };
         }
 
+        // 表示タイプの文字送りの設定（langAnim.json。7.84節）を読み込む。読めないときは null
+        async function loadLangAnim(displayType) {
+            try {
+                const res = await fetch(`${DRAWER_BASE}/pageInput/${displayType}/langAnim.json`);
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (e) {
+                return null;
+            }
+        }
+
         // SVGサイズをウィンドウに合わせる
         // visualViewport が使えるブラウザ（iOS Safari含む）ではブラウザバーを除いた実寸を使用する
         function resizeCanvas() {
@@ -324,6 +335,10 @@
             const { headerSVG, bodySVGMap } = layoutResources[activeDisplayType] ?? layoutList[0];
             // 画像保存の解像度（7.65節）。定義の無いレイアウトは東急の大きさにする
             captureSize = LAYOUT_IMAGE_SIZE[activeDisplayType] ?? LAYOUT_IMAGE_SIZE.tokyu;
+            // 描画に使う表示タイプのアニメーション種別の定義（7.84節）。無ければ従来の動きになる
+            // 言語の順番・表示時間は設定（dispConfig.langIdList）を使うため、ここでは animTypes だけを使う
+            const langAnim = await loadLangAnim(activeDisplayType);
+            const animTypes = langAnim?.animTypes ?? {};
 
             // LcdAnimatorをグローバルシングルトンとして初期化
             window.lcdAnimator = new LcdAnimator();
@@ -340,7 +355,7 @@
             // LcdSimulatorを初期化して描画開始
             const drawer = new Drawer();
             // アイコン辞書は settings.iconDict を使用する（iconList.json はデバッグ用のため使用しない）
-            const drawerResources = { iconList: settings.iconDict || {}, numIconPresets, iconPresets, headerSVG, bodySVGMap };
+            const drawerResources = { iconList: settings.iconDict || {}, numIconPresets, iconPresets, headerSVG, bodySVGMap, animTypes };
             sim = new LcdSimulator(settings, PAGE_PARAMS, LANG_PARAMS, drawer, displaySVG, drawerResources);
             // 自動(座標)で位置情報が使えないときは、画面左上に小さく表示する（7.53節）
             // 「表示設定」ポップアップ（7.56節）。変更はその場で LCD に反映し、設定データには保存しない

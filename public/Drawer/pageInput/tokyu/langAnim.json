@@ -1,0 +1,9 @@
+{
+  "langIdList": [
+    { "langId": 0, "displayTime": 4000, "transTime": 400, "gapTime": 100 },
+    { "langId": 1, "displayTime": 1500, "transTime": 400, "gapTime": 100 },
+    { "langId": 2, "displayTime": 4000, "transTime": 400, "gapTime": 100 },
+    { "langId": 3, "displayTime": 1500, "transTime": 400, "gapTime": 100 },
+    { "langId": 4, "displayTime": 1500, "transTime": 400, "gapTime": 100 }
+  ]
+}

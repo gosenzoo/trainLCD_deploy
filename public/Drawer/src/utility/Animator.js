@@ -285,17 +285,64 @@ class LcdAnimator {
         document.head.appendChild(style);
     }
 
+    // 表示タイプごとのアニメーション種別の定義（langAnim.json の animTypes。7.84節）を設定する
+    // animTypes: { [lcd-animTypeの名前]: { kind: "kuru"|"fade", in: {delay, duration, easing}, out: {...} } }
+    setAnimTypes(animTypes) {
+        this._animTypes = (animTypes && typeof animTypes === 'object') ? animTypes : {};
+    }
+
     // 進行中のアニメーション・タイマーをキャンセルする
     _cancel(element) {
         if (element._lcdAnimTimer != null) {
             clearTimeout(element._lcdAnimTimer);
             element._lcdAnimTimer = null;
         }
+        // 途中でやめたアニメーションの完了処理が、後のアニメーションの完了時に動かないよう外す
+        if (element._lcdAnimEnd) {
+            element.removeEventListener('animationend', element._lcdAnimEnd);
+            element._lcdAnimEnd = null;
+        }
         element.style.animation = '';
     }
 
+    // animType の名前から、実際の動き（種類・開始の遅れ・時間・緩急）を決める
+    // animTypes に定義があればその値、無ければ従来どおり transTime・gapTime から決める
+    // isAppear: true=発生 / false=消失
+    _resolveMotion(animType, isAppear, transTime, gapTime) {
+        const def = this._animTypes ? this._animTypes[animType] : null;
+        const phase = def ? (isAppear ? def.in : def.out) : null;
+        if (def && phase && (def.kind === 'kuru' || def.kind === 'fade')) {
+            const num = (v, fallback) => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : fallback;
+            // easing が CSS として正しくないとアニメーション全体が無効になるため、その場合は一定速度にする
+            let easing = typeof phase.easing === 'string' ? phase.easing : 'linear';
+            if (window.CSS && CSS.supports && !CSS.supports('animation-timing-function', easing)) easing = 'linear';
+            return {
+                kind:     def.kind,
+                delay:    num(phase.delay, isAppear ? gapTime : 0),
+                duration: num(phase.duration, transTime),
+                easing:   easing
+            };
+        }
+        // 従来の動き: 消失はすぐ開始、発生は gapTime 後に開始、どちらも transTime・一定速度
+        return {
+            kind:     animType === 'kuru' ? 'kuru' : 'fade',
+            delay:    isAppear ? gapTime : 0,
+            duration: transTime,
+            easing:   'linear'
+        };
+    }
+
+    // delay[ms]後に func を実行する（0以下ならその場で実行する）
+    _runAfter(element, delay, func) {
+        if (!(delay > 0)) { func(); return; }
+        element._lcdAnimTimer = setTimeout(() => {
+            element._lcdAnimTimer = null;
+            func();
+        }, delay);
+    }
+
     // 発生アニメーションを element に適用する
-    // animType: "kuru" | "fade" | "nothing"
+    // animType: "kuru" | "fade" | "nothing" | animTypes に定義した名前
     applyAppear(element, animType, transTime, gapTime, kuruTop, kuruBottom) {
         this._cancel(element);
 
@@ -309,9 +356,11 @@ class LcdAnimator {
             return;
         }
 
+        const motion = this._resolveMotion(animType, true, transTime, gapTime);
+
         // 発生前の初期状態（非表示・変形開始点）を設定
         element.style.visibility = 'visible';
-        if (animType === 'kuru') {
+        if (motion.kind === 'kuru') {
             element.style.transformOrigin = `0px ${kuruTop}px`;
             element.style.transform       = 'scaleY(0)';
             element.style.opacity         = '0';
@@ -319,21 +368,21 @@ class LcdAnimator {
             element.style.opacity = '0';
         }
 
-        const transTimeSec = transTime / 1000;
-        const animName = animType === 'kuru' ? 'lcd-kuru-in' : 'lcd-fade-in';
+        const animName = motion.kind === 'kuru' ? 'lcd-kuru-in' : 'lcd-fade-in';
 
-        // gapTime[ms]後にCSSアニメーション開始
-        element._lcdAnimTimer = setTimeout(() => {
-            element._lcdAnimTimer = null;
-            element.style.animation = `${animName} ${transTimeSec}s linear forwards`;
-            element.addEventListener('animationend', () => {
+        // delay[ms]後にCSSアニメーション開始
+        this._runAfter(element, motion.delay, () => {
+            element.style.animation = `${animName} ${motion.duration / 1000}s ${motion.easing} forwards`;
+            element._lcdAnimEnd = () => {
+                element._lcdAnimEnd = null;
                 // 完了後にスタイルをクリアして完全表示状態に戻す
                 element.style.animation       = '';
                 element.style.opacity         = '';
                 element.style.transform       = '';
                 element.style.transformOrigin = '';
-            }, { once: true });
-        }, gapTime);
+            };
+            element.addEventListener('animationend', element._lcdAnimEnd, { once: true });
+        });
     }
 
     // 消失アニメーションを element に適用する
@@ -349,23 +398,23 @@ class LcdAnimator {
             return;
         }
 
-        const transTimeSec = transTime / 1000;
-        let animName;
-        if (animType === 'kuru') {
-            element.style.transformOrigin = `0px ${kuruBottom}px`;
-            animName = 'lcd-kuru-out';
-        } else { // fade
-            animName = 'lcd-fade-out';
-        }
+        const motion = this._resolveMotion(animType, false, transTime, gapTime);
+        const animName = motion.kind === 'kuru' ? 'lcd-kuru-out' : 'lcd-fade-out';
 
-        element.style.animation = `${animName} ${transTimeSec}s linear forwards`;
-        element.addEventListener('animationend', () => {
-            // 完了後にスタイルをクリアして非表示状態にする
-            element.style.animation       = '';
-            element.style.opacity         = '';
-            element.style.transform       = '';
-            element.style.transformOrigin = '';
-            element.style.visibility      = 'hidden';
-        }, { once: true });
+        // delay[ms]後（従来の動きでは即時）にCSSアニメーション開始。それまでは表示したままにする
+        this._runAfter(element, motion.delay, () => {
+            if (motion.kind === 'kuru') element.style.transformOrigin = `0px ${kuruBottom}px`;
+            element.style.animation = `${animName} ${motion.duration / 1000}s ${motion.easing} forwards`;
+            element._lcdAnimEnd = () => {
+                element._lcdAnimEnd = null;
+                // 完了後にスタイルをクリアして非表示状態にする
+                element.style.animation       = '';
+                element.style.opacity         = '';
+                element.style.transform       = '';
+                element.style.transformOrigin = '';
+                element.style.visibility      = 'hidden';
+            };
+            element.addEventListener('animationend', element._lcdAnimEnd, { once: true });
+        });
     }
 }

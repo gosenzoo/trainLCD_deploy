@@ -180,7 +180,8 @@ const DispConfig: React.FC<dispConfigProps> = ({ setting, setSetting }) => {
         setSetting(_setting)
     }
 
-    const selectedLang = selectedLangIndex !== null ? langIdList[selectedLangIndex] : null
+    // 言語の表がほかの操作（表示タイプの変更。7.84節）で短くなり、選択中の行が無くなったときは未選択として扱う
+    const selectedLang = selectedLangIndex !== null ? (langIdList[selectedLangIndex] ?? null) : null
     const langFormDisabled = selectedLang === null
 
     // ============================================================
