@@ -7,6 +7,7 @@ import { numberIndexes } from "../modules/presetIndex"
 import { getOperationLabel } from "../modules/resolveDestination"
 import OperationFields from './OperationFields'
 import { TrainCarPatch } from './TrainCarEditor'
+import { setAllPageLangCount, toLangCount } from '../modules/pageLangCount'
 
 type operationFormType = {
     setting: settingType,
@@ -39,7 +40,8 @@ const OperationForm: React.FC<operationFormType> = ({setting, setSetting}) => {
         if (field === 'displayType' && typeof value === 'string') applyLangAnim(value)
     }
 
-    // 表示タイプの langAnim.json を読み、「ページ・言語」の言語の表（dispConfig.langIdList）を置き換える。
+    // 表示タイプの langAnim.json を読み、「ページ・言語」の言語の表（dispConfig.langIdList）と、
+    // 各ページの言語切替回数（langCount。7.85節）を置き換える。
     // 読めなかったとき・中身が正しくないときは何もしない
     const applyLangAnim = async (displayType: string) => {
         try {
@@ -53,11 +55,14 @@ const OperationForm: React.FC<operationFormType> = ({setting, setSetting}) => {
                 .filter(e => e && ['langId', 'displayTime', 'transTime', 'gapTime'].every(k => typeof e[k] === 'number'))
                 .map(e => ({ langId: e.langId, displayTime: e.displayTime, transTime: e.transTime, gapTime: e.gapTime }))
             if (langIdList.length === 0) return
+            // ページの言語切替回数。ファイルに無い・正しくないときは言語の行数（1周）にする
+            const pageLangCount = toLangCount(langAnim?.pageLangCount, langIdList.length)
             // 読み込みの間に行われたほかの変更を消さないよう、最新の設定に対して置き換える
             setSetting(prev => {
                 if (!prev.dispConfig) return prev
                 const next: settingType = structuredClone(prev)
                 next.dispConfig.langIdList = langIdList
+                setAllPageLangCount(next.dispConfig, pageLangCount)
                 return next
             })
         } catch {

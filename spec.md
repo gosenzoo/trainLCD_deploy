@@ -178,7 +178,7 @@ classDiagram
 
     class pageObjType {
         +string pageName
-        +number dispTime
+        +number langCount
         +number type
     }
 
@@ -341,7 +341,7 @@ classDiagram
 | フィールド | 型 | 説明 |
 |---|---|---|
 | `pageName` | string | ページファイル名。選択肢: `defaultLineSVG.svg` / `overLineSVG.svg` / `transfers.svg` / `platform.svg` / `trainTypeChange.svg` / `infoMessage.svg` |
-| `dispTime` | number | このページを表示し続ける時間（ms）。初期値 15000（7.55節） |
+| `langCount` | number | このページを表示している間に言語を切り替える回数。この回数ぶん切り替わり、最後の切替アニメーションが終わったときに次のページへ進む（7.85節）。初期値 5。7.85節より前は `dispTime`（表示時間 ms）だった |
 | `type` | number | 表示条件（0: 無条件 / 1: 乗換あり / 2: 次運用あり / 3: メッセージあり）|
 
 #### `pageType=2`「次運用あり」の判定ロジック
@@ -423,12 +423,12 @@ _currentIndex = (_currentIndex + 1) % _currentList.length
 
 #### ページ設定デフォルト値（`initDispConfigObject`）
 
-| pageState | ページ名 | dispTime | type | 追加位置 |
+| pageState | ページ名 | langCount | type | 追加位置 |
 |---|---|---|---|---|
-| 1（走行） | `trainTypeChange.svg` | 15000 | 2 | `defaultLineSVG.svg` の次 |
-| 1（走行） | `infoMessage.svg` | 15000 | 3 | `transfers.svg` の次 |
-| 3（停車） | `trainTypeChange.svg` | 15000 | 2 | `platform.svg` の次 |
-| 3（停車） | `infoMessage.svg` | 15000 | 3 | `trainTypeChange.svg` の次 |
+| 1（走行） | `trainTypeChange.svg` | 5 | 2 | `defaultLineSVG.svg` の次 |
+| 1（走行） | `infoMessage.svg` | 5 | 3 | `transfers.svg` の次 |
+| 3（停車） | `trainTypeChange.svg` | 5 | 2 | `platform.svg` の次 |
+| 3（停車） | `infoMessage.svg` | 5 | 3 | `trainTypeChange.svg` の次 |
 
 #### `pageState` — 走行状態
 | 値 | 意味 | 条件 |
@@ -1352,7 +1352,7 @@ export function moveDictItemsDown<T>(
 | カラムヘッダー | フィールド | 備考 |
 |---|---|---|
 | ページ名 | `pageName` | `isSelector: true`、クリックで行選択 |
-| 表示時間(ms) | `dispTime` | 数値 |
+| 言語切替回数 | `langCount` | 数値（7.85節） |
 | 表示条件 | `type` | 0: 無条件 / 1: 乗換あり / 2: 次運用あり / 3: Message |
 
 **ボタン（テーブル直下・他リストと同じアイコン/色）**:
@@ -1369,7 +1369,7 @@ export function moveDictItemsDown<T>(
 | ラベル | フィールド | 入力型 |
 |--------|-----------|--------|
 | ページ名 | `pageName` | `<select>`（AVAILABLE_PAGESから選択） |
-| 表示時間(ms) | `dispTime` | number |
+| 言語切替回数 | `langCount` | number（1 以上の整数。7.85節） |
 | 表示条件 | `type` | `<select>`（0〜3） |
 
 **ページ自動切換えトグル（編集フォームの下・常時有効）**:
@@ -5762,7 +5762,7 @@ LCDの路線図の各駅までの所要時間と、駅一覧の「通過」列�
 
 - 自動のときも、「手動操作を許可」がオンならキーボード・タッチの手動操作は使える。操作した先の状態から自動送りをやり直す。オフなら操作を受け付けない
 - 自動のときは、「ページ・言語」の「ページ自動切換え」（`isPageAuto`）がオフでも、各状態の中のページを自動で回す（「1周」の終わりを決めるため）
-- 「1周」の長さは、その状態のページ一覧のうち表示条件を満たすページの表示時間（`dispTime`）の合計。メッセージのサブページはページ数分を数える
+- 「1周」の長さは、その状態のページ一覧のうち表示条件を満たすページの表示時間の合計（7.85節からは、各ページの言語切替回数ぶんの言語の時間の合計）。メッセージのサブページはページ数分を数える
 - 長時間停車（停車が30秒続くと表示を切り替える仕組み）は従来どおり使う。ただし遷移する時間になったら、長時間停車中でも遷移する
 - 終点に着いたら、それ以上自動で進めない
 
@@ -7216,3 +7216,69 @@ LCD の路線図（詳細路線図 `defaultLineSVG.svg`・全体路線図 `overL
 | `app/components/OperationFields.tsx` | 「表示タイプ」に「JR東海」を追加する |
 | `app/components/OperationForm.tsx` | 「表示タイプ」を変えたときに `dispConfig.langIdList` を置き換える |
 | `app/components/DispConfig.tsx` | 言語の表が置き換えで短くなり、選択中の行が無くなったときは未選択として扱う |
+
+---
+
+### 7.85 ページの切り替えを言語の切り替え回数で決める
+
+ページを自動で切り替えるタイミングを、ページごとの表示時間（`dispTime`）ではなく、**言語が切り替わった回数**で決める。ページを切り替えるのは、決めた回数目の言語切替のアニメーションが完全に終わったとき。
+
+#### データ
+
+`pageObjType` の `dispTime` をやめ、`langCount` にする。
+
+| フィールド | 型 | 内容 |
+|---|---|---|
+| `langCount` | number | このページを表示している間に言語を切り替える回数（1 以上の整数） |
+
+- 初期値は 5。設定の初期値（`initDispConfigObject`）は言語が 5 つで 1 周 15000ms のため、これまでの表示時間 15000ms と同じ長さになる
+- 「ページ・言語」でページを追加したときの値は、そのときの言語の表の行数（言語をちょうど 1 周する回数）
+- **古いデータ**（`langCount` が無い・1 未満・数値でない）: 言語の表の行数として扱う（言語をちょうど 1 周したら次のページ）。`dispTime` は読まない。エディタで読み込んだときにこの値を `langCount` に入れ、`dispTime` は消す
+- LCD表示で `dispConfig` が無い旧データに使う既定値（`display.html` の `DEFAULT_PAGE_DISP_LIST`）は、どのページも `langCount: 3`（既定の言語が 3 つのため 1 周）
+
+#### 表示タイプごとの回数（`langAnim.json`）
+
+表示タイプごとの文字送りの設定ファイル（7.84節。`public/Drawer/pageInput/[表示タイプ]/langAnim.json`）に、ページの言語切替回数 `pageLangCount`（1 以上の整数）を追加する。
+
+| 表示タイプ | `pageLangCount` | 内容 |
+|---|---|---|
+| `tokyu` | 5 | 5 言語を 1 周 |
+| `JR_central` | 3 | 3 言語を 1 周 |
+
+運用設定の編集フォームで「表示タイプ」を変えたとき、言語の表の置き換え（7.84節）と合わせて、**すべての状態のすべてのページの `langCount` をその表示タイプの `pageLangCount` に置き換える**（その後に手で変えてもよい）。`pageLangCount` が無い・正しくないときは、置き換えた言語の表の行数にする。ファイルが読めなかったときは何も置き換えない。
+
+#### エディタ（「ページ・言語」）
+
+- ページの表の列「表示時間(ms)」を「言語切替回数」にする
+- 編集フォームの「表示時間(ms)」を「言語切替回数」（数値。1 未満・小数は 1 以上の整数に直す）にする
+
+#### LCD表示の動き
+
+1. ページを表示し始めたとき、そのページの切替回数を 0 に戻す
+2. 言語が切り替わり、そのアニメーションが終わるたび（切替の開始から `transTime` + `gapTime` 後。次の言語の `displayTime` を数え始めるのと同じ時点）に回数を 1 増やす
+3. 回数が `langCount` に達したら、その時点で次のページへ進む（これまでの「表示時間が過ぎたとき」と同じ処理。メッセージのページは、サブページごとに `langCount` 回を数える）
+4. 自動で次のページへ進んだとき、**言語は最初に戻さず、そのまま続ける**（言語の順番・時間の数え方は途切れない）。`langCount` が言語の数の倍数なら、ページはいつも最初の言語で始まる
+
+- 回数を 0 に戻すのは、ページが変わったとき（自動・手動）、駅・状態を移動したとき、長時間停車の表示に切り替わったとき
+- 手動のページ送り（P キーなど）、駅・状態の移動、長時間停車の切り替えでは、これまでどおり言語を最初に戻す
+- 「ページ自動切換え」がオフ（かつ画面送りが手動）のときは、これまでどおり自動ではページを進めない。言語だけが回り続ける
+- 言語の表が 1 行だけのときも、その言語の時間ごとに 1 回と数える
+- アニメーション種別の定義（`langAnim.json` の `animTypes`。7.84節）の「開始の遅れ + 時間」は、`transTime` + `gapTime` 以内に収めること（超えるとアニメーションの途中でページが切り替わる）
+
+#### 「1周」の長さ（7.53節。自動の画面送り）
+
+その状態のページ一覧のうち表示条件を満たすページについて、最初の言語から順に、各ページの `langCount` 回ぶんの言語の時間（`displayTime` + `transTime` + `gapTime`）を足した合計。言語はページをまたいで続けて数える。メッセージのサブページはページ数分を数える。
+
+#### 変更するファイル
+
+| ファイル | 変更 |
+|---|---|
+| `app/type.ts`・`app/initSettingObject.tsx` | `dispTime` を `langCount` にする（初期値 5） |
+| `app/components/DispConfig.tsx` | 列・入力欄を「言語切替回数」にする。ページ追加時の値を言語の行数にする |
+| `app/components/Editor.tsx`・`EditorHead.tsx` | 読み込んだ設定の `langCount` を補い、`dispTime` を消す |
+| `public/Controller/src/obj/LangController.js` | 切替アニメーションが終わったときのコールバックを追加する。言語の時間を返す |
+| `public/Controller/src/obj/PageController.js` | 時間のタイマーをやめ、言語切替の回数で次のページへ進む。「1周」の長さの計算を変える |
+| `public/Controller/src/main/Controller.js` | 言語切替の終わりをページの管理に伝える。自動のページ送りでは言語を最初に戻さない |
+| `public/display.html` | `DEFAULT_PAGE_DISP_LIST` を `langCount` にする |
+| `public/Drawer/pageInput/tokyu/langAnim.json`・`JR_central/langAnim.json` | `pageLangCount` を追加する |
+| `app/components/OperationForm.tsx` | 「表示タイプ」を変えたときに、各ページの `langCount` も置き換える |

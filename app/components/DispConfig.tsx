@@ -5,6 +5,7 @@ import "../type"
 import GenericItemList, { ColumnDef } from './GenericItemList'
 import { IconArrowUp, IconArrowDown, IconPlus, IconTrash } from './SvgIcons'
 import ToggleSwitch from './ToggleSwitch'
+import { langRoundCount, toLangCount } from '../modules/pageLangCount'
 
 type dispConfigProps = {
     setting: settingType,
@@ -63,8 +64,9 @@ const DispConfig: React.FC<dispConfigProps> = ({ setting, setSetting }) => {
             cell: (row) => row.pageName
         },
         {
-            header: '表示時間(ms)',
-            cell: (row) => String(row.dispTime)
+            // このページの間に言語を切り替える回数（7.85節）
+            header: '言語切替回数',
+            cell: (row) => String(row.langCount)
         },
         {
             header: '表示条件',
@@ -87,8 +89,8 @@ const DispConfig: React.FC<dispConfigProps> = ({ setting, setSetting }) => {
         const _setting = structuredClone(setting)
         const list: pageObjType[] = [...((_setting.dispConfig.pageDispList ?? {})[String(selectedPageStateTab)] ?? [])]
         const insertAt = selectedPageIndex !== null ? selectedPageIndex + 1 : list.length
-        // 表示時間の初期値は15000ms（7.55節）
-        list.splice(insertAt, 0, { pageName: AVAILABLE_PAGES[0], dispTime: 15000, type: 0 })
+        // 言語切替回数の初期値は、言語の表の行数（言語をちょうど1周する回数。7.85節）
+        list.splice(insertAt, 0, { pageName: AVAILABLE_PAGES[0], langCount: langRoundCount(_setting.dispConfig), type: 0 })
         if (!_setting.dispConfig.pageDispList) _setting.dispConfig.pageDispList = {}
         _setting.dispConfig.pageDispList[String(selectedPageStateTab)] = list
         setSetting(_setting)
@@ -233,12 +235,15 @@ const DispConfig: React.FC<dispConfigProps> = ({ setting, setSetting }) => {
                         </select>
                     </div>
                     <div className="form-row">
-                        <label>表示時間(ms)</label>
+                        {/* 言語がこの回数だけ切り替わったら次のページへ進む（7.85節）。1 以上の整数に直す */}
+                        <label>言語切替回数</label>
                         <input
                             type="number"
-                            value={selectedPage?.dispTime ?? ''}
+                            min={1}
+                            step={1}
+                            value={selectedPage?.langCount ?? ''}
                             disabled={pageFormDisabled}
-                            onChange={e => updateSelectedPage('dispTime', Number(e.target.value))}
+                            onChange={e => updateSelectedPage('langCount', toLangCount(e.target.value, 1))}
                         />
                     </div>
                     <div className="form-row">

@@ -35,7 +35,8 @@ type langIdEntryType = {
 // type: 0=無条件 / 1=乗換あり / 2=次運用あり / 3=メッセージあり
 type pageObjType = {
     pageName: string,
-    dispTime: number,
+    // このページの間に言語を切り替える回数（7.85節。以前は表示時間 dispTime だった）
+    langCount: number,
     type: number
 }
 

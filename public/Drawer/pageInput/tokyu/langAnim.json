@@ -1,4 +1,5 @@
 {
+  "pageLangCount": 5,
   "langIdList": [
     { "langId": 0, "displayTime": 4000, "transTime": 400, "gapTime": 100 },
     { "langId": 1, "displayTime": 1500, "transTime": 400, "gapTime": 100 },

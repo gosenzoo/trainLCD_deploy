@@ -17,6 +17,8 @@ class LangController {
         this._currentIndex = 0;
         this._timerId = null;
         this._onLangTimer = null;
+        // 言語切替のアニメーションが終わったときのコールバック（ページの切り替えに使う。7.85節）
+        this._onLangAnimEnd = null;
 
         // コンストラクタでタイマーを開始
         this._startTimer();
@@ -29,6 +31,14 @@ class LangController {
      */
     set onLangTimer(callback) {
         this._onLangTimer = callback;
+    }
+
+    /**
+     * 言語切替のアニメーションが終わったとき（切替の開始から transTime+gapTime 後）のコールバックを設定する（7.85節）
+     * @param {Function} callback
+     */
+    set onLangAnimEnd(callback) {
+        this._onLangAnimEnd = callback;
     }
 
     /**
@@ -52,6 +62,8 @@ class LangController {
             }
             // アニメーション完了（transTime+gapTime）後に次のdisplayTimeタイマーを起動する
             this._timerId = setTimeout(() => {
+                // アニメーションが完全に終わった時点を知らせる（ここでページが切り替わることがある。7.85節）
+                if (this._onLangAnimEnd) this._onLangAnimEnd();
                 this._startTimer();
             }, transTime + gapTime);
         }, current.displayTime);

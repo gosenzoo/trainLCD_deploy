@@ -38,18 +38,22 @@ class Controller {
         };
         this._progressController = new ProgressController(progressParams);
 
-        // PageController初期化（pageDispListを渡す）
-        this._pageController = new PageController(pageParams);
+        // PageController初期化（pageDispListを渡す）。ページの切り替えを言語の切替回数で決めるため、言語の一覧も渡す（7.85節）
+        this._pageController = new PageController(pageParams, langParams.langIdList);
 
         // LangController初期化
         this._langController = new LangController(langParams);
 
-        // PageControllerのタイマーコールバック：最新conditionDataでページを進め、langリセット後に外部通知
+        // PageControllerのコールバック（言語が決めた回数だけ切り替わったとき。7.85節）：最新conditionDataでページを進めて外部通知する。
+        // 言語は最初に戻さず、そのまま続ける
         this._pageController.onPageTimer = () => {
             const conditionData = this._getConditionData();
             this._pageController.pageRotate(conditionData);
-            this._langController.langReset();
             if (this._onPageTimer) this._onPageTimer(this.getDrawParams());
+        };
+        // 言語切替のアニメーションが終わるたびに、ページの管理に伝えて回数を数える（7.85節）
+        this._langController.onLangAnimEnd = () => {
+            this._pageController.onLangAnimEnd();
         };
 
         // ProgressControllerの長時間停車コールバック
