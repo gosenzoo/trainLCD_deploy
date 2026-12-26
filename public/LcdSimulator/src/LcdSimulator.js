@@ -18,14 +18,15 @@ class LcdSimulator {
      *   @param {SVGElement} drawerResources.headerSVG    - ヘッダーSVG
      *   @param {Map}     drawerResources.bodySVGMap      - ボディSVGマップ
      *   @param {object}  [drawerResources.animTypes]     - アニメーション種別の定義（langAnim.json。7.84節）
+     * @param {object}    [displayParams] - 表示タイプごとの値（Controller に渡す。headerNumOutline など。7.87節）
      */
-    constructor(settings, pageParams, langParams, drawer, svgEl, drawerResources) {
+    constructor(settings, pageParams, langParams, drawer, svgEl, drawerResources, displayParams = {}) {
         this._drawer = drawer;
         this._svgEl  = svgEl;
         this._onRender = null;
 
         // Controller初期化：進行管理・ページ管理・言語管理を統括する
-        this._controller = new Controller(settings, pageParams, langParams);
+        this._controller = new Controller(settings, pageParams, langParams, displayParams);
 
         // Controllerの初期drawParamsでDrawerをload（tempControllerを使わず済む）
         const initialParams = this._controller.getDrawParams();

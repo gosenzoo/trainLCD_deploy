@@ -23,8 +23,10 @@ class Controller {
      * @param {object}   pageParams.pageDispList - 走行状態別ページリスト { [pageState]: pageObj[] }
      * @param {object}   langParams         - 言語制御パラメータ
      * @param {object[]} langParams.langIdList  - 言語IDと時間パラメータのリスト
+     * @param {object}   [displayParams]    - 表示タイプごとの値（省略可）
+     * @param {object}   [displayParams.headerNumOutline] - ヘッダーのナンバリングのアウトラインの太さ（路線記号タイプ→太さ。7.87節）
      */
-    constructor(settings, pageParams, langParams) {
+    constructor(settings, pageParams, langParams, displayParams = {}) {
         console.log(settings)
         // ProgressController用パラメータをsettingsから抽出して初期化
         const progressParams = {
@@ -34,7 +36,8 @@ class Controller {
             info:          settings.info,
             lineDict:      settings.lineDict,
             iconDict:      settings.iconDict,
-            message:       settings.message         // メッセージ設定（type=3条件判定に使用）
+            message:       settings.message,        // メッセージ設定（type=3条件判定に使用）
+            headerNumOutline: displayParams?.headerNumOutline  // ヘッダーのナンバリングのアウトラインの太さの対応表（7.87節）
         };
         this._progressController = new ProgressController(progressParams);
 

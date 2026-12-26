@@ -129,7 +129,7 @@
         <rect lcdParts="textBox" lcdText="#{whole.nowStation.ko}" lcd-animType="kuru" visible="langId == 4" x="380" y="138" width="1110" height="170" lcd-kuruTop="138" lcd-kuruBottom="328" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(51, 51, 51)", "textAnchor": "middle"}' />
       </g>
       <!-- ナンバリング（駅名の右） -->
-      <rect lcdParts="numbering" isDraw="(whole.nowStation.numIcon.isDraw) and (whole.headerNumberingType == 0)" lcd-numKey="#{whole.nowStation.numIcon.presetKey}" symbolText="#{whole.nowStation.numIcon.symbol}" numberText="#{whole.nowStation.numIcon.number}" lineColor="#{whole.nowStation.numIcon.color}" outlineWidth="5" x="1527" y="138" width="173" height="173" fill="#99999930" />
+      <rect lcdParts="numbering" isDraw="(whole.nowStation.numIcon.isDraw) and (whole.headerNumberingType == 0)" lcd-numKey="#{whole.nowStation.numIcon.presetKey}" symbolText="#{whole.nowStation.numIcon.symbol}" numberText="#{whole.nowStation.numIcon.number}" lineColor="#{whole.nowStation.numIcon.color}" outlineWidth="#{whole.nowStation.numIcon.outlineWidth}" x="1527" y="138" width="173" height="173" fill="#99999930" />
       <g lcdParts="group" isDraw="(whole.nowStation.numIcon.isDraw) and (whole.headerNumberingType == 1)">
         <path lcdParts="static" lcd-color="whole.nowStation.numIcon.color" d="
           M 1565.5 329
@@ -176,7 +176,7 @@
       <rect lcdParts="textBox" lcdText="#{whole.destination.kana}" lcd-animType="kuru" visible="langId == 1" id="header-stationNameTextEng" x="380" y="138" width="1110" height="170" lcd-kuruTop="138" lcd-kuruBottom="328" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "fill": "rgb(51, 51, 51)", "textAnchor": "middle"}' />
       <rect lcdParts="textBox" lcdText="#{whole.destination.eng}" lcd-animType="kuru" visible="langId &gt;= 2" id="header-stationNameTextEng" x="378" y="138" width="1112" height="170" lcd-kuruTop="138" lcd-kuruBottom="328" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(51, 51, 51)", "textAnchor": "start"}' />
       <!-- ナンバリング（行先名の右） -->
-      <rect lcdParts="numbering" isDraw="whole.destination.numIcon.isDraw" lcd-numKey="#{whole.destination.numIcon.presetKey}" symbolText="#{whole.destination.numIcon.symbol}" numberText="#{whole.destination.numIcon.number}" lineColor="#{whole.destination.numIcon.color}" outlineWidth="5" x="1527" y="138" width="173" height="173" fill="#99999940" />
+      <rect lcdParts="numbering" isDraw="whole.destination.numIcon.isDraw" lcd-numKey="#{whole.destination.numIcon.presetKey}" symbolText="#{whole.destination.numIcon.symbol}" numberText="#{whole.destination.numIcon.number}" lineColor="#{whole.destination.numIcon.color}" outlineWidth="#{whole.destination.numIcon.outlineWidth}" x="1527" y="138" width="173" height="173" fill="#99999940" />
     </g>
   </g>
 

@@ -19,6 +19,8 @@ class ProgressController {
      */
     constructor(progressParams) {
         this.stationList   = progressParams.stationList;
+        // ヘッダーのナンバリングのアウトラインの太さの対応表（描画に使う表示タイプの行。7.87節）。無ければすべてアウトラインなし
+        this.headerNumOutline = progressParams.headerNumOutline || {};
         // 旧形式（operationList配列）との後方互換: 辞書形式に変換する
         if (progressParams.operationDict) {
             this.operationDict = progressParams.operationDict;
@@ -427,6 +429,15 @@ class ProgressController {
         };
     }
 
+    /**
+     * ヘッダー用のNumIconに、アウトラインの太さ outlineWidth を足して返す（7.87節）。
+     * 太さは対応表（表示タイプの行。路線記号タイプ→太さ）から引く。表に無い・数値でない・負の値は 0（アウトラインなし）
+     */
+    _withHeaderOutline(numIcon) {
+        const width = Number(this.headerNumOutline[numIcon.presetKey]);
+        return { ...numIcon, outlineWidth: (isFinite(width) && width > 0) ? width : 0 };
+    }
+
     /** operationの行先情報からNumIconを生成する */
     _buildNumIconFromOperation(operation) {
         const hasNumber = !!(operation.destinationNum);
@@ -476,7 +487,8 @@ class ProgressController {
                 // 駅名の中国語・韓国語（7.54節）。空なら空のまま表示する
                 zh:       displayStation.zh || "",
                 ko:       displayStation.ko || "",
-                numIcon:  this._buildNumIconFromStation(displayStation),
+                // ヘッダーのナンバリング。アウトラインの太さは表示タイプと路線記号タイプの対応表で決める（7.87節）
+                numIcon:  this._withHeaderOutline(this._buildNumIconFromStation(displayStation)),
                 doorSide: displayStation.doorSide === "left" ? 1 : 0
             },
             nextStopName: nextStopName,
@@ -485,7 +497,7 @@ class ProgressController {
                 name: operation.destination    || "",
                 kana: operation.destinationKana || "",
                 eng:  operation.destinationEng  || "",
-                numIcon: this._buildNumIconFromOperation(operation)
+                numIcon: this._withHeaderOutline(this._buildNumIconFromOperation(operation))
             },
             // ヘッダーの号車は号車リストの「*」の付いた号車の番号（無ければ carNumber。7.75節）
             carNumber: Number(this._starCarNumber(operation)) || 1,

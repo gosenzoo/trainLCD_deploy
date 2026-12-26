@@ -277,6 +277,19 @@
             }
         }
 
+        // ヘッダーのナンバリングのアウトラインの太さの対応表（headerNumOutline.json。7.87節）を読み込み、
+        // 表示タイプの行（路線記号タイプ→太さ）を返す。読めないとき・行が無いときは空（すべてアウトラインなし）
+        async function loadHeaderNumOutline(displayType) {
+            try {
+                const res = await fetch(`${DRAWER_BASE}/pageInput/headerNumOutline.json`);
+                if (!res.ok) return {};
+                const table = await res.json();
+                return table?.[displayType] ?? {};
+            } catch (e) {
+                return {};
+            }
+        }
+
         // SVGサイズをウィンドウに合わせる
         // visualViewport が使えるブラウザ（iOS Safari含む）ではブラウザバーを除いた実寸を使用する
         function resizeCanvas() {
@@ -367,6 +380,8 @@
             // 言語の順番・表示時間は設定（dispConfig.langIdList）を使うため、ここでは animTypes だけを使う
             const langAnim = await loadLangAnim(activeDisplayType);
             const animTypes = langAnim?.animTypes ?? {};
+            // 描画に使う表示タイプの、ヘッダーのナンバリングのアウトラインの太さ（7.87節）
+            const headerNumOutline = await loadHeaderNumOutline(activeDisplayType);
 
             // LcdAnimatorをグローバルシングルトンとして初期化
             window.lcdAnimator = new LcdAnimator();
@@ -384,7 +399,7 @@
             const drawer = new Drawer();
             // アイコン辞書は settings.iconDict を使用する（iconList.json はデバッグ用のため使用しない）
             const drawerResources = { iconList: settings.iconDict || {}, numIconPresets, iconPresets, headerSVG, bodySVGMap, animTypes };
-            sim = new LcdSimulator(settings, PAGE_PARAMS, LANG_PARAMS, drawer, displaySVG, drawerResources);
+            sim = new LcdSimulator(settings, PAGE_PARAMS, LANG_PARAMS, drawer, displaySVG, drawerResources, { headerNumOutline });
             // 自動(座標)で位置情報が使えないときは、画面左上に小さく表示する（7.53節）
             // 「表示設定」ポップアップ（7.56節）。変更はその場で LCD に反映し、設定データには保存しない
             settingPopup = new DisplaySettingPopup(

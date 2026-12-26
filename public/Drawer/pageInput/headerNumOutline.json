@@ -1,0 +1,26 @@
+{
+  "tokyu": {
+    "N_tokyu": 5,
+    "N_JR_east": 0,
+    "N_JR_west": 0,
+    "N_JR_central": 0,
+    "N_JR_hokkaido": 0,
+    "N_JR_shikoku": 0,
+    "N_JR_kyusyu": 0,
+    "N_sapporo": 0,
+    "N_tokyo_subway": 0,
+    "N_round_normal": 0
+  },
+  "JR_central": {
+    "N_tokyu": 0,
+    "N_JR_east": 0,
+    "N_JR_west": 0,
+    "N_JR_central": 0,
+    "N_JR_hokkaido": 0,
+    "N_JR_shikoku": 0,
+    "N_JR_kyusyu": 0,
+    "N_sapporo": 0,
+    "N_tokyo_subway": 0,
+    "N_round_normal": 0
+  }
+}

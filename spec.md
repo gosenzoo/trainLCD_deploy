@@ -7339,3 +7339,53 @@ LCD の路線図（詳細路線図 `defaultLineSVG.svg`・全体路線図 `overL
 | `app/modules/pageLangCount.ts`・`app/components/Editor.tsx`・`EditorHead.tsx` | 読み込んだ設定の古いページ名を 2 ページに置き換える |
 | `public/display.html` | 読んだ設定の古いページ名を 2 ページに置き換える |
 | `app/components/DispConfig.tsx` | ページ名の選択肢を変える |
+
+---
+
+### 7.87 ヘッダーの路線記号（ナンバリング）のアウトラインを、表示タイプと路線記号タイプの組で決める
+
+ヘッダーのナンバリング（`lcdParts="numbering"`）のアウトライン（白い縁取り）の太さを、**表示タイプ（事業者）**と**路線記号タイプ（ナンバリングのプリセット。`N_tokyu` など）**の組で決める。組ごとの値は対応表のファイルに書き、LCD表示のときに読み込んで、描画データとしてテンプレートに渡す。
+
+これまでは、ヘッダーのテンプレートに書いた `outlineWidth="5"` により、どの組でもアウトラインを付けていた。
+
+#### 対応表
+
+- 場所: `public/Drawer/pageInput/headerNumOutline.json`
+- 形: `{ [表示タイプ]: { [路線記号タイプ]: アウトラインの太さ } }`。太さは数値で、`0` がアウトラインなし
+- 表に無い表示タイプ・路線記号タイプ、数値でない値・負の値は `0`（アウトラインなし）として扱う
+- ファイルが読めなかったときは、すべてアウトラインなしとして扱う
+
+値（アウトラインありは 東急 × 東急 だけ。太さはこれまでのテンプレートの値と同じ 5）:
+
+| 表示タイプ ＼ 路線記号タイプ | `N_tokyu`（東急） | `N_JR_east` | `N_JR_west` | `N_JR_central` | `N_JR_hokkaido` | `N_JR_shikoku` | `N_JR_kyusyu` | `N_sapporo` | `N_tokyo_subway` | `N_round_normal` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `tokyu`（東急） | **5** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `JR_central`（JR東海） | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+表示タイプや路線記号タイプのプリセットを追加したときは、この表に行・列を足す（足さなければアウトラインなし）。アウトラインの色・形は、これまでどおり路線記号タイプのプリセットの SVG（`id="outline"` の図形）が持つ。
+
+#### 使われ方
+
+1. `display.html` が `headerNumOutline.json` を読み、描画に使うレイアウトの表示タイプ（7.52節）の行（`{ [路線記号タイプ]: 太さ }`）を、`LcdSimulator` 経由で `Controller` に渡す
+2. `ProgressController` がヘッダーの描画データ（`whole`）を作るとき、路線記号タイプでこの行を引き、太さを次の 2 つに入れる
+
+| 描画データ | 内容 |
+|---|---|
+| `whole.nowStation.numIcon.outlineWidth` | 表示する駅のナンバリングのアウトラインの太さ（数値。0 はなし） |
+| `whole.destination.numIcon.outlineWidth` | 行先のナンバリングのアウトラインの太さ（数値。0 はなし） |
+
+3. ヘッダーのテンプレート（東急・JR東海）のナンバリングの要素の `outlineWidth="5"` を、上の描画データの参照（`outlineWidth="#{whole.nowStation.numIcon.outlineWidth}"`・`outlineWidth="#{whole.destination.numIcon.outlineWidth}"`）に変える
+
+- 描画の部品（`NumIconObj`・`NumIconDrawer`）は変えない。`outlineWidth` 属性はもともと描画データを差し込める属性で、太さが 0 以下ならアウトラインの図形を描かない
+- ボディの路線図などのナンバリングは、これまでどおりテンプレートに書いた `outlineWidth` の値のまま（路線図の駅の `numIcon` には `outlineWidth` を入れない）
+- ヘッダーのナンバリングの種類が「描画」（`headerNumberingType == 1`。丸の中に記号と番号を書く形）のときは、もともとアウトラインが無いため対象外
+
+#### 変更するファイル
+
+| ファイル | 変更 |
+|---|---|
+| `public/Drawer/pageInput/headerNumOutline.json` | 新規。対応表 |
+| `public/display.html` | 対応表を読み、表示タイプの行を `LcdSimulator` に渡す |
+| `public/LcdSimulator/src/LcdSimulator.js`・`public/Controller/src/main/Controller.js` | 対応表の行を受け取って `ProgressController` に渡す |
+| `public/Controller/src/obj/ProgressController.js` | `whole.nowStation.numIcon.outlineWidth`・`whole.destination.numIcon.outlineWidth` を追加する |
+| `public/Drawer/pageInput/tokyu/header/headerSVG.svg`・`JR_central/header/headerSVG.svg` | ナンバリングの要素の `outlineWidth` を描画データの参照にする |
