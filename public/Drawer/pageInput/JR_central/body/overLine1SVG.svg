@@ -100,9 +100,8 @@
             <!-- <rect lcdParts="textBox" lcdText="#{arrowSection.lineNameEng}" visible="langId &gt;= 2" isDraw="isDrawLineName" lcd-noFilter="true" lcd-color="arrowSection.lineNameColor" x="1780" y="675" width="115" height="34" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "textAnchor": "middle"}' /> -->
 
             <!-- (分) -->
-            <rect lcdParts="textBox" lcdText="(分)" visible="langId &lt;= 1" isDraw="isDrawTime" lcd-noFilter="true" x="1781" y="898" width="70" height="33" fill="#adadad" data-style='{"fill": "rgb(0, 0, 0)", "fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' />
+            <rect lcdParts="textBox" lcdText="(分)" isDraw="isDrawTime" lcd-noFilter="true" x="1781" y="898" width="70" height="33" fill="#adadad" data-style='{"fill": "rgb(0, 0, 0)", "fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' />
             <!-- (min) -->
-            <rect lcdParts="textBox" lcdText="(min)" visible="langId &gt;= 2" isDraw="isDrawTime" lcd-noFilter="true" x="1781" y="898" width="70" height="33" fill="#acacac" data-style='{"fill": "rgb(0, 0, 0)", "fontFamily": "sans-serif", "fontWeight": "600", "textAnchor": "middle"}' />
         </g>
     </g>
     <!-- 路線ベース左向き -->
@@ -151,9 +150,8 @@
             <!-- <rect lcdParts="textBox" lcdText="#{arrowSection.lineNameEng}" visible="langId &gt;= 2" isDraw="isDrawLineName" lcd-noFilter="true" lcd-color="arrowSection.lineNameColor" x="25" y="675" width="115" height="34" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "textAnchor": "middle"}' /> -->
 
             <!-- (分) -->
-            <rect lcdParts="textBox" lcdText="(分)" visible="langId &lt;= 1" isDraw="isDrawTime" lcd-noFilter="true" x="69" y="898" width="70" height="33" fill="#adadad" data-style='{"fill": "rgb(0, 0, 0)", "fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' />
+            <rect lcdParts="textBox" lcdText="(分)" isDraw="isDrawTime" lcd-noFilter="true" x="69" y="898" width="70" height="33" fill="#adadad" data-style='{"fill": "rgb(0, 0, 0)", "fontFamily": "BIZ UDGothic", "fontWeight": "600", "textAnchor": "middle"}' />
             <!-- (min) -->
-            <rect lcdParts="textBox" lcdText="(min)" visible="langId &gt;= 2" isDraw="isDrawTime" lcd-noFilter="true" x="69" y="898" width="70" height="33" fill="#acacac" data-style='{"fill": "rgb(0, 0, 0)", "fontFamily": "sans-serif", "fontWeight": "600", "textAnchor": "middle"}' />
         </g>
     </g>
     <!-- 路線ベース1影 -->
@@ -212,12 +210,11 @@
 
     <!-- フッター -->
     <!-- 次の停車駅 -->
-    <rect lcdParts="textBox" lcdText="#{whole.nowStation.name}を出ますと【#{whole.nextStopName}】にとまります" visible="langId &lt;= 1" isDraw="isDrawNextStation" x="30" y="1010" width="1310" height="50" fill="#999999" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "textAnchor": "start", "fill": "rgb(0, 0, 0)"}' lang="ja" />
+    <rect lcdParts="textBox" lcdText="#{whole.nowStation.name}を出ますと【#{whole.nextStopName}】にとまります" isDraw="isDrawNextStation" x="30" y="1010" width="1310" height="50" fill="#999999" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "textAnchor": "start", "fill": "rgb(0, 0, 0)"}' lang="ja" />
     <!-- 時間は異なります(日本語) -->
-    <rect lcdParts="textBox" lcdText="運転状況により、" visible="langId &lt;= 1" isDraw="isDrawTime" x="1528" y="998" width="400" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "textAnchor": "start", "fill": "rgb(0, 0, 0)"}' lang="ja" />
-    <rect lcdParts="textBox" lcdText="多少時間は異なります。" visible="langId &lt;= 1" isDraw="isDrawTime" x="1528" y="1038" width="400" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "textAnchor": "start", "fill": "rgb(0, 0, 0)"}' lang="ja" />
+    <rect lcdParts="textBox" lcdText="運転状況により、" isDraw="isDrawTime" x="1528" y="998" width="400" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "textAnchor": "start", "fill": "rgb(0, 0, 0)"}' lang="ja" />
+    <rect lcdParts="textBox" lcdText="多少時間は異なります。" isDraw="isDrawTime" x="1528" y="1038" width="400" height="34" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "textAnchor": "start", "fill": "rgb(0, 0, 0)"}' lang="ja" />
     <!-- 時間は異なります(英語) -->
-    <rect lcdParts="textBox" lcdText="Estimated time required." visible="langId &gt;= 2" isDraw="isDrawTime" x="1396" y="1028" width="510" height="35" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "regular", "textAnchor": "end", "fill": "rgb(0, 0, 0)"}' lang="en" />
 
 
 
@@ -237,7 +234,7 @@
             <rect lcdParts="groupArea" x="1707" y="359" width="64" height="580" fill="none" />
             <!-- 上の駅名 -->
             <!-- 日本語 -->
-            <g lcdParts="arrange" visible="langId &lt;= 1" arrange-axis="y" arrange-interval="5">
+            <g lcdParts="arrange" arrange-axis="y" arrange-interval="5">
                 <rect lcdParts="arrangeArea" x="1707" y="359" width="64" height="474" fill="#FF999930" />
                 <!-- 駅名 -->
                 <!-- 日本語 -->
@@ -252,20 +249,6 @@
                 <!-- <rect lcdParts="numbering" lcd-numKey="#{$dispStation.numIcon.presetKey}" symbolText="#{$dispStation.numIcon.symbol}" numberText="#{$dispStation.numIcon.number}" lineColor="#{$dispStation.numIcon.color}" outlineWidth="0" isDraw="($dispStation.numIconType == 1) and ($dispStation.numIcon.isDraw)" lcd-minComRatio="1" lcd-holAlign="center" x="1663" y="655" width="62" height="62" fill="#96a9ff" /> -->
             </g>
             <!-- 英語 -->
-            <g lcdParts="arrange" visible="langId &gt;= 2" arrange-axis="y" arrange-interval="5">
-                <rect lcdParts="arrangeArea" x="1707" y="359" width="64" height="474" fill="#FF999930" />
-                <!-- 駅名 -->
-                <g lcdParts="group" lcd-fitY="true">
-                    <rect lcdParts="groupArea" x="1713" y="359" width="52" height="474" />
-                    <rect lcdParts="textBox" lcdText="#{$dispStation.eng}" lcd-fitDir="localX" x="1740" y="789" width="490" height="43" transform="rotate(-60, 1740, 833)" fill="#99999950"  data-style='{"fontFamily": "sans-serif", "fontWeight": "500", "textAnchor": "start"}' lang="en" />
-                </g>
-                <!-- ナンバリング次 -->
-                <!-- <rect lcdParts="textBox" lcdText="#{$dispStation.numIconNext.symbol}-#{$dispStation.numIconNext.number}" isDraw="($dispStation.numIconType == 0) and ($dispStation.numIconNext.isDraw)" lcd-minComRatio="1" lcd-holAlign="center" x="1640" y="686" width="108" height="31" fill="#96a9ff" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "textAnchor": "middle", "fill": "rgb(0, 0, 0)"}' lang="en" /> -->
-                <!-- <rect lcdParts="numbering" lcd-numKey="#{$dispStation.numIconNext.presetKey}" symbolText="#{$dispStation.numIconNext.symbol}" numberText="#{$dispStation.numIconNext.number}" lineColor="#{$dispStation.numIconNext.color}" outlineWidth="0" isDraw="($dispStation.numIconType == 1) and ($dispStation.numIconNext.isDraw)" lcd-minComRatio="1" lcd-holAlign="center" x="1663" y="655" width="62" height="62" fill="#96a9ff" /> -->
-                <!-- ナンバリング -->
-                <rect lcdParts="textBox" lcdText="#{$dispStation.numIcon.symbol}-#{$dispStation.numIcon.number}" isDraw="($dispStation.numIconType == 0) and ($dispStation.numIcon.isDraw)" lcd-minComRatio="1" lcd-holAlign="center" x="1707" y="810" width="64" height="23" fill="#96a9ff" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "textAnchor": "middle", "fill": "rgb(0, 0, 0)"}' lang="en" />
-                <!-- <rect lcdParts="numbering" lcd-numKey="#{$dispStation.numIcon.presetKey}" symbolText="#{$dispStation.numIcon.symbol}" numberText="#{$dispStation.numIcon.number}" lineColor="#{$dispStation.numIcon.color}" outlineWidth="0" isDraw="($dispStation.numIconType == 1) and ($dispStation.numIcon.isDraw)" lcd-minComRatio="1" lcd-holAlign="center" x="1663" y="655" width="62" height="62" fill="#96a9ff" /> -->
-            </g>
 
             <!-- 駅アイコン -->
             <g lcdParts="group" shadowId="outer" lcd-noFilter="true">

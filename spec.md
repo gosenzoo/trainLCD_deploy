@@ -340,7 +340,7 @@ classDiagram
 #### `pageObjType` — ページ表示エントリ
 | フィールド | 型 | 説明 |
 |---|---|---|
-| `pageName` | string | ページファイル名。選択肢: `defaultLineSVG.svg` / `overLineSVG.svg` / `transfers.svg` / `platform.svg` / `trainTypeChange.svg` / `infoMessage.svg` |
+| `pageName` | string | ページファイル名。選択肢: `defaultLine1SVG.svg` / `defaultLine2SVG.svg` / `overLine1SVG.svg` / `overLine2SVG.svg`（7.86節。それより前は `defaultLineSVG.svg` / `overLineSVG.svg`） / `transfers.svg` / `platform.svg` / `trainTypeChange.svg` / `infoMessage.svg` |
 | `langCount` | number | このページを表示している間に言語を切り替える回数。この回数ぶん切り替わり、最後の切替アニメーションが終わったときに次のページへ進む（7.85節）。初期値 5。7.85節より前は `dispTime`（表示時間 ms）だった |
 | `type` | number | 表示条件（0: 無条件 / 1: 乗換あり / 2: 次運用あり / 3: メッセージあり）|
 
@@ -1342,8 +1342,10 @@ export function moveDictItemsDown<T>(
 
 | ページ名 | 説明 |
 |---|---|
-| `defaultLineSVG.svg` | 路線図（デフォルト） |
-| `overLineSVG.svg` | 全線路線図 |
+| `defaultLine1SVG.svg` | 路線図（デフォルト）・日本語（7.86節） |
+| `defaultLine2SVG.svg` | 路線図（デフォルト）・英語（7.86節） |
+| `overLine1SVG.svg` | 全線路線図・日本語（7.86節） |
+| `overLine2SVG.svg` | 全線路線図・英語（7.86節） |
 | `transfers.svg` | 乗換案内 |
 | `platform.svg` | ホーム案内 |
 
@@ -7282,3 +7284,58 @@ LCD の路線図（詳細路線図 `defaultLineSVG.svg`・全体路線図 `overL
 | `public/display.html` | `DEFAULT_PAGE_DISP_LIST` を `langCount` にする |
 | `public/Drawer/pageInput/tokyu/langAnim.json`・`JR_central/langAnim.json` | `pageLangCount` を追加する |
 | `app/components/OperationForm.tsx` | 「表示タイプ」を変えたときに、各ページの `langCount` も置き換える |
+
+---
+
+### 7.86 路線図のテンプレート（defaultLine・overLine）を日本語版と英語版に分ける
+
+路線図のボディのテンプレート `defaultLineSVG.svg`・`overLineSVG.svg` を、日本語版（1）と英語版（2）の別々のテンプレートにする。この 4 つのテンプレートでは、言語（`langId`）による表示の切り替えを行わない。ヘッダーはこれまでどおり言語を切り替えるため、ヘッダーの言語とボディの言語は一致しなくなる。
+
+#### テンプレート
+
+対象は表示タイプ `tokyu`・`JR_central` の両方（`public/Drawer/pageInput/[表示タイプ]/body/`）。
+
+| これまで | 日本語版（1） | 英語版（2） |
+|---|---|---|
+| `defaultLineSVG.svg` | `defaultLine1SVG.svg` | `defaultLine2SVG.svg` |
+| `overLineSVG.svg` | `overLine1SVG.svg` | `overLine2SVG.svg` |
+
+もとのテンプレートの要素を、`visible` 属性で次のように分ける。分けたあとの 4 つのテンプレートに `langId` を使う `visible` は残さない。
+
+| もとの要素 | 1（日本語版） | 2（英語版） |
+|---|---|---|
+| `visible="langId <= 1"`（日本語・かなで表示） | 入れる（`visible` 属性は外し、常に表示） | 入れない（子要素ごと削除） |
+| `visible="langId >= 2"`（英語などで表示） | 入れない（子要素ごと削除） | 入れる（`visible` 属性は外し、常に表示） |
+| それ以外（言語によらず表示） | 入れる | 同じものをコピーして入れる |
+
+- `<defs>`・フィルター・関数定義（`funcDef`）なども両方にコピーする
+- コメントにしてある（使っていない）要素は、そのまま両方に残す
+- もとの `defaultLineSVG.svg`・`overLineSVG.svg` は削除する
+- 言語の切替アニメーション（7.3節）は、この 4 つのテンプレートでは起きない（切り替える要素が無いため）。ほかのボディ（乗換案内など）とヘッダーはこれまでどおり
+
+#### ページ送り
+
+ページ一覧で、これまで `defaultLineSVG.svg`・`overLineSVG.svg` があった位置に、日本語版（1）→ 英語版（2）の順で 2 ページを入れる。表示条件（`type`）と言語切替回数（`langCount`）は、どちらももとのページと同じ値にする（路線図を表示している時間は、これまでの 2 倍になる）。
+
+| これまでの 1 ページ | 入れなおした 2 ページ |
+|---|---|
+| `defaultLineSVG.svg` | `defaultLine1SVG.svg` → `defaultLine2SVG.svg` |
+| `overLineSVG.svg` | `overLine1SVG.svg` → `overLine2SVG.svg` |
+
+入れなおす場所:
+
+- 設定の初期値（`initDispConfigObject.pageDispList`）
+- LCD表示で `dispConfig` が無い旧データに使う既定値（`display.html` の `DEFAULT_PAGE_DISP_LIST`）
+- **古いデータ**（ページ一覧に `defaultLineSVG.svg`・`overLineSVG.svg` がある設定）: エディタで読み込んだとき（保存データ・ファイル）と、LCD表示で設定を読んだときに、上の表のとおり 2 ページに置き換える
+
+「ページ・言語」のページ名の選択肢は、`defaultLineSVG.svg`・`overLineSVG.svg` をやめ、`defaultLine1SVG.svg`・`defaultLine2SVG.svg`・`overLine1SVG.svg`・`overLine2SVG.svg` にする。ページを追加したときの最初のページ名は `defaultLine1SVG.svg`。
+
+#### 変更するファイル
+
+| ファイル | 変更 |
+|---|---|
+| `public/Drawer/pageInput/tokyu/body/`・`JR_central/body/` | `defaultLine1SVG.svg`・`defaultLine2SVG.svg`・`overLine1SVG.svg`・`overLine2SVG.svg` を追加し、`defaultLineSVG.svg`・`overLineSVG.svg` を削除する |
+| `app/initSettingObject.tsx`・`public/display.html` | ページ一覧の初期値・既定値を入れなおす |
+| `app/modules/pageLangCount.ts`・`app/components/Editor.tsx`・`EditorHead.tsx` | 読み込んだ設定の古いページ名を 2 ページに置き換える |
+| `public/display.html` | 読んだ設定の古いページ名を 2 ページに置き換える |
+| `app/components/DispConfig.tsx` | ページ名の選択肢を変える |

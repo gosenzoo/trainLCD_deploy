@@ -2,7 +2,7 @@ import React from "react"
 import { useRouter } from 'next/navigation'
 import "../type"
 import initSettingObject from "../initSettingObject"
-import { normalizePageLangCount } from '../modules/pageLangCount'
+import { normalizePageDispList } from '../modules/pageLangCount'
 
 type editorHeadType = {
     setting: settingType,
@@ -69,8 +69,9 @@ const EditorHead: React.FC<editorHeadType> = ({setting, setSetting}) => {
                         if (readData.dispConfig.isPageAuto === undefined) {
                             readData.dispConfig.isPageAuto = true;
                         }
-                        // ページの言語切替回数（7.85節）が無い旧データは、言語を1周する回数にする
-                        normalizePageLangCount(readData.dispConfig)
+                        // ページの言語切替回数（7.85節）が無い旧データは、言語を1周する回数にする。
+                        // 古い路線図のページ名は、日本語版・英語版の 2 ページに置き換える（7.86節）
+                        normalizePageDispList(readData.dispConfig)
                         // transfers の旧形式を新形式（line オブジェクト直接保持）に変換する
                         readData.stationList.forEach((station: any) => {
                             // numIcon サブオブジェクトへのマイグレーション（旧: symbol/number/numIconPresetKey/lineColor が平坦）

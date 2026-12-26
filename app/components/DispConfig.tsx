@@ -14,8 +14,11 @@ type dispConfigProps = {
 
 // 選択可能なページ名の固定リスト
 const AVAILABLE_PAGES = [
-    "defaultLineSVG.svg",
-    "overLineSVG.svg",
+    // 路線図は日本語版(1)と英語版(2)に分かれている（7.86節）
+    "defaultLine1SVG.svg",
+    "defaultLine2SVG.svg",
+    "overLine1SVG.svg",
+    "overLine2SVG.svg",
     "transfers.svg",
     "platform.svg",
     "doorAnim.svg",

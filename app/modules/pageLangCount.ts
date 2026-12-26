@@ -32,3 +32,28 @@ export const setAllPageLangCount = (dispConfig: dispConfigType | undefined, coun
         (list ?? []).forEach(page => { page.langCount = count })
     })
 }
+
+// 日本語版・英語版に分ける前の路線図のページ名と、分けたあとの 2 ページ（7.86節）
+const SPLIT_LINE_PAGES: { [oldName: string]: [string, string] } = {
+    "defaultLineSVG.svg": ["defaultLine1SVG.svg", "defaultLine2SVG.svg"],
+    "overLineSVG.svg":    ["overLine1SVG.svg", "overLine2SVG.svg"],
+}
+
+// 読み込んだ設定のページ一覧にある古い路線図のページを、同じ位置で 日本語版(1) → 英語版(2) の 2 ページに置き換える
+// （表示条件・言語切替回数はもとのページと同じ。その場で書き換える）。
+// LCD表示（public/display.html）にも同じ置き換えがある
+export const splitLinePages = (dispConfig: dispConfigType | undefined): void => {
+    if (!dispConfig?.pageDispList) return
+    Object.keys(dispConfig.pageDispList).forEach(key => {
+        dispConfig.pageDispList[key] = (dispConfig.pageDispList[key] ?? []).flatMap(page => {
+            const names = SPLIT_LINE_PAGES[page.pageName]
+            return names ? names.map(pageName => ({ ...page, pageName })) : [page]
+        })
+    })
+}
+
+// 読み込んだ設定のページ一覧を今の形にそろえる（古いページ名の置き換えと、言語切替回数の補完）
+export const normalizePageDispList = (dispConfig: dispConfigType | undefined): void => {
+    splitLinePages(dispConfig)
+    normalizePageLangCount(dispConfig)
+}

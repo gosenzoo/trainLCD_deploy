@@ -12,7 +12,7 @@ import DispConfig from './DispConfig'
 import DisplaySettingPopup from './DisplaySettingPopup'
 import { IconFileOps, IconStation, IconOperation, IconMessage, IconLineReg, IconShapes, IconDisplay } from './SvgIcons'
 import "../type"
-import { normalizePageLangCount } from '../modules/pageLangCount'
+import { normalizePageDispList } from '../modules/pageLangCount'
 import initSettingObject from '../initSettingObject'
 import { APP_VERSION } from '../version'
 
@@ -49,8 +49,9 @@ const normalizeLoadedSetting = (loaded: any): settingType => {
     if (loaded.dispConfig.isPageAuto === undefined) {
         loaded.dispConfig.isPageAuto = true;
     }
-    // ページの言語切替回数（7.85節）が無い旧データは、言語を1周する回数にする
-    normalizePageLangCount(loaded.dispConfig)
+    // ページの言語切替回数（7.85節）が無い旧データは、言語を1周する回数にする。
+    // 古い路線図のページ名は、日本語版・英語版の 2 ページに置き換える（7.86節）
+    normalizePageDispList(loaded.dispConfig)
     // lineDict の各路線に symbol/numIconPresetKey がなければ空文字で補完する
     Object.values(loaded.lineDict ?? {}).forEach((line: any) => {
         if (line.symbol === undefined) line.symbol = ""
