@@ -6,7 +6,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=M+PLUS+1:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
     <style>
       @font-face {
         font-family: "Overused Grotesk";
@@ -22,6 +22,8 @@
 
 <body onmousedown="return false">
     <svg id="display" xmlns="http://www.w3.org/2000/svg"></svg>
+    <!-- フォントの読み込み中の表示（7.88節）。読み込みが終わったら隠す -->
+    <div id="fontLoading" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); font-size:16px; font-family:sans-serif; color:#fff; pointer-events:none;"></div>
     <!-- 自動(座標)で位置情報が使えないときの表示（7.53節）。普段は隠しておく -->
     <div id="geoError" style="display:none; position:fixed; top:4px; left:6px; font-size:12px; color:#fff; background:rgba(0,0,0,0.6); padding:2px 6px; border-radius:4px; pointer-events:none;"></div>
 
@@ -64,6 +66,8 @@
     <!-- LCD表示中の「表示設定」ポップアップ（7.56節） -->
     <script src="./js/displaySettingPopup.js"></script>
     <!-- LCD表示の画像保存（7.65節） -->
+    <!-- 表示を始める前のフォントの読み込み（7.88節） -->
+    <script src="./js/fontLoader.js"></script>
     <script src="./js/lcdCapture.js"></script>
 
     <script>
@@ -434,6 +438,21 @@
             // カスタムフォントが全て読み込まれてから描画を開始する。
             // フォント未読み込みのまま描画すると Canvas の measureText がフォールバックフォントで
             // 幅を測定してしまい、テキストのセンタリング位置がずれる。
+            // ブラウザはフォントを使われた時点で初めて取りに行くので、設定・テンプレート・プリセットに
+            // 含まれる文字を集め、その文字を含むフォントのファイルをここで読み込んで待つ（7.88節）
+            const fontText = collectFontText(settings, [
+                ...layoutList.flatMap(layout => [layout.headerSVG, ...layout.bodySVGMap.values()]),
+                ...Object.values(numIconPresets),
+                ...Object.values(iconPresets),
+            ]);
+            const fontLoadingEl = document.getElementById('fontLoading');
+            fontLoadingEl.style.display = 'block';
+            await loadFontsForText(fontText, {
+                onProgress: (done, total) => {
+                    fontLoadingEl.textContent = `フォントを読み込んでいます（${done} / ${total}）`;
+                },
+            });
+            fontLoadingEl.style.display = 'none';
             await document.fonts.ready;
             sim.start();
             // 画像保存用のフォントを裏で取得して手元に置いておく（表示の後に行い、待たない。7.65節）

@@ -7389,3 +7389,38 @@ LCD の路線図（詳細路線図 `defaultLineSVG.svg`・全体路線図 `overL
 | `public/LcdSimulator/src/LcdSimulator.js`・`public/Controller/src/main/Controller.js` | 対応表の行を受け取って `ProgressController` に渡す |
 | `public/Controller/src/obj/ProgressController.js` | `whole.nowStation.numIcon.outlineWidth`・`whole.destination.numIcon.outlineWidth` を追加する |
 | `public/Drawer/pageInput/tokyu/header/headerSVG.svg`・`JR_central/header/headerSVG.svg` | ナンバリングの要素の `outlineWidth` を描画データの参照にする |
+
+---
+
+### 7.88 使う文字のフォントを読み込んでから表示を始める
+
+LCD表示を開いたとき、**設定に含まれる文字**の表示に必要な Web フォントのデータを読み込み終えてから、最初の描画を始める。
+
+#### 背景
+
+- 文字の位置（中央揃え・右揃え）と大きさは、`TextDrawer` が `canvas` で測った幅・高さの比率から計算している
+- これまでは `document.fonts.ready` を待ってから描画を始めていたが、ブラウザはフォントを「使われた時点」で初めて取りに行くため、この時点では待つ対象がなく、最初の描画はフォントが届く前に行われていた
+- その結果、最初の描画では代わりのフォントの幅で位置が決まり、フォントが届いた後に文字だけが差し替わって位置がずれていた（例: 東京メトロの路線アイコンの文字が左に寄る）。また、文字の高さの比率は最初に測った値を覚えたままにするため、描き直した後も文字が小さいままになっていた
+
+#### 仕様
+
+- **読み込む文字**: 次のものに含まれる文字をすべて集める
+  - 設定データの中の文字列すべて（駅名・行先・種別・乗換案内・お知らせなど。埋め込み形式の画像 `data:` は除く）
+  - 読み込んだテンプレート（ヘッダー・ボディ）と、アイコン・ナンバリングのプリセットに書かれている文字
+  - 半角の英数字・記号（U+0020〜U+007E）
+- **読み込むフォント**: LCD表示のページに登録されている Web フォント（Google Fonts の `BIZ UDGothic` の太さ 400・700、`public/fonts` の `Overused Grotesk`）のうち、文字の範囲（`unicode-range`）に上の文字を1つでも含むファイルだけ。範囲の指定が無いフォント（`Overused Grotesk`）は必ず読み込む
+- LCD表示で使っていない `M PLUS 1` は、LCD表示のページのフォント指定から外す（登録されているフォントを対象にするため。旧表示 `Display_JW-225.html` の指定は変えない）
+- 端末にもともとあるフォント（`sans-serif`、`ShinGoPr6N` など）は読み込みの対象外
+- 読み込みが終わるまで、LCD は描画しない（黒い画面のまま）。その間、画面の中央に「フォントを読み込んでいます」と進み具合（読み込んだ数 / 全体の数）を表示し、終わったら消す
+- 取得できないファイルがあっても表示は始める（オフラインなど）。その文字は今までどおり端末のフォントで描く
+- 読み込みが 15 秒を超えた場合は、待つのをやめて表示を始める（定数 `FONT_LOAD_TIMEOUT_MS`）
+- 上で集めた文字に無い文字が後から出た場合（プログラムの中に直接書かれた文字など）は、今までどおり、その時点でフォントを取りに行き、次の再描画から正しい位置になる
+- 文字の幅・高さの計測（`TextDrawer`）、画像保存用のフォントの取得（`lcdCapture.preloadFonts`。7.65節）は変えない
+
+#### 変更するファイル
+
+| ファイル | 内容 |
+|---|---|
+| `public/js/fontLoader.js` | 新規。文字を集める `collectFontText` と、その文字を含むフォントを読み込む `loadFontsForText` |
+| `public/display.html` | フォント指定から `M PLUS 1` を外す。`document.fonts.ready` を待つ処理を、上の読み込みに置き換える。読み込み中の表示を追加する |
+| `public/LcdSimulator/index.html` | デバッグ画面も同じく、フォント指定から `M PLUS 1` を外し、使う文字のフォントを読み込んでから描画を始める（読み込み中の表示は既存の「読み込み中」の表示を使う） |

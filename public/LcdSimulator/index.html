@@ -6,7 +6,7 @@
   <title>LCD シミュレータ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=M+PLUS+1:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
   <style>
     @font-face {
       font-family: "Overused Grotesk";
@@ -295,6 +295,8 @@
   </div>
 
   <!-- ===== Controllerスクリプト ===== -->
+  <!-- 表示を始める前のフォントの読み込み（7.88節） -->
+  <script src="../js/fontLoader.js"></script>
   <script src="../Controller/src/utility/utils.js"></script>
   <script src="../Controller/src/obj/PageController.js"></script>
   <script src="../Controller/src/obj/LangController.js"></script>
@@ -495,6 +497,11 @@
         sim.onRender = (drawParams) => updateStatus(drawParams);
 
         // フォント読み込み完了を待ってから描画（未読み込み時の measureText ずれを防ぐ）
+        // 設定・テンプレート・プリセットに含まれる文字のフォントを先に読み込む（7.88節）
+        loadingMsg.textContent = 'フォントを読み込み中';
+        await loadFontsForText(collectFontText(settings, [
+          headerSVG, ...bodySVGMap.values(), ...Object.values(numIconPresets), ...Object.values(iconPresets),
+        ]));
         await document.fonts.ready;
         // 初期描画
         sim.start();
