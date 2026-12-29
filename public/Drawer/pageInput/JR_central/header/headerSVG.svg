@@ -76,18 +76,17 @@
 
 
 
-    <!-- 号車表示（箱は東急と同じ 2 枚重ね: 縁取り＋グラデーション。数字の色も東急と同じく指定しない。7.89節） -->
+    <!-- 号車表示（箱は種別の箱と同じ 3 枚重ね: 縁取り＋濃い灰色＋乗算のグラデーション。数字は白で影つき。7.90節） -->
     <g lcdParts="group">
-      <g lcdParts="static">
-        <rect x="1790" y="22" width="111" height="104" rx="11" ry="11" fill="url(#outlineGradient)" />
-        <rect x="1793" y="25" width="105" height="98" rx="11" ry="11" fill="url(#outerGradient)" />
-      </g>
-      <rect lcdParts="textBox" lcdText="#{whole.carNumber}" visible="true" id="carNumText" x="1806" y="39" width="79" height="73" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "sans-serif", "textAnchor": "middle"}' lang="en" />
+      <rect lcdParts="static" x="1790" y="22" width="111" height="104" rx="11" ry="11" fill="url(#outlineGradient)" />
+      <rect lcdParts="static" x="1793" y="25" width="105" height="98" rx="11" ry="11" fill="rgb(125, 125, 125)" />
+      <rect lcdParts="static" x="1793" y="25" width="105" height="98" rx="11" ry="11" fill="url(#outerGradient)" style="mix-blend-mode: multiply;" />
+      <rect lcdParts="textBox" lcdText="#{whole.carNumber}" visible="true" id="carNumText" x="1806" y="39" width="79" height="73" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "sans-serif", "textAnchor": "middle", "fill": "rgb(255, 255, 255)", "textShadow": "3px 3px 3px rgb(50, 50, 50)"}' lang="en" />
       <!-- 「号車」は箱の下、「Car No.」は箱の左（右揃え） -->
       <rect lcdParts="textBox" lcdText="号車" lcd-animType="fadeCar" visible="(langId == 0) or (langId == 1)" id="carText" x="1806" y="141" width="79" height="31" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "BIZ UDGothic", "textAnchor": "middle", "fill": "rgb(36, 36, 36)"}' />
       <rect lcdParts="textBox" lcdText="号车" lcd-animType="fadeCar" visible="langId == 3" x="1806" y="141" width="79" height="31" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "sans-serif", "textAnchor": "middle", "fill": "rgb(36, 36, 36)"}' />
       <rect lcdParts="textBox" lcdText="호차" lcd-animType="fadeCar" visible="langId == 4" x="1806" y="141" width="79" height="31" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "sans-serif", "textAnchor": "middle", "fill": "rgb(36, 36, 36)"}' />
-      <rect lcdParts="textBox" lcdText="Car No." lcd-animType="fadeCar" visible="langId == 2" id="carTextEng" x="1582" y="34" width="198" height="31" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "sans-serif", "textAnchor": "end", "fill": "rgb(36, 36, 36)"}' />
+      <rect lcdParts="textBox" lcdText="Car No." lcd-animType="fadeCar" visible="langId == 2" id="carTextEng" x="1582" y="34" width="198" height="31" fill="#99999950" data-style='{"fontWeight": "regular", "fontFamily": "sans-serif", "textAnchor": "end", "fill": "rgb(36, 36, 36)"}' />
     </g>
 
 
@@ -103,11 +102,11 @@
           <!-- 行先名が漢字・かな共通で漢字のため、ここは「行」だけにする（並べる要素は非表示でも場所を取るため分けない） -->
           <rect lcdParts="textBox" lcdText="行" lcd-fitX="true" x="424" y="33" width="1130" height="77" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "BIZ UDGothic", "textAnchor": "start", "fill": "rgb(36, 36, 36)"}' />
         </g>
-        <!-- 英語の行先は太字にしない（実物が標準の太さのため） -->
+        <!-- 英語の行先の太さは東急と同じ太字（7.90節） -->
         <g lcdParts="arrange" visible="langId &gt;= 2" arrange-interval="10" lcd-animType="fadeLabel" arrange-axis="x">
           <rect lcdParts="arrangeArea" x="411" y="28" width="1143" height="70" fill="#99999950" />
-          <rect lcdParts="textBox" lcdText="Bound for" lcd-fitX="true" x="411" y="28" width="1143" height="70" fill="#99999950" data-style='{"fontWeight": "normal", "fontFamily": "sans-serif", "textAnchor": "start", "fill": "rgb(36, 36, 36)"}' />
-          <rect lcdParts="textBox" lcdText="#{whole.destination.eng}" lcd-fitX="true" x="411" y="28" width="1143" height="70" fill="#99999950" data-style='{"fontWeight": "normal", "fontFamily": "sans-serif", "textAnchor": "start", "fill": "rgb(36, 36, 36)"}' />
+          <rect lcdParts="textBox" lcdText="Bound for" lcd-fitX="true" x="411" y="28" width="1143" height="70" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "sans-serif", "textAnchor": "start", "fill": "rgb(36, 36, 36)"}' />
+          <rect lcdParts="textBox" lcdText="#{whole.destination.eng}" lcd-fitX="true" x="411" y="28" width="1143" height="70" fill="#99999950" data-style='{"fontWeight": "bold", "fontFamily": "sans-serif", "textAnchor": "start", "fill": "rgb(36, 36, 36)"}' />
         </g>
       </g>
       <!-- 駅名（画面の中央。くるくるの基準: 発生は箱の上端、消失は路線色の帯の上端） -->
@@ -133,24 +132,24 @@
       <!-- つぎは、まもなく、ただいま（左。右揃え） -->
       <g lcdParts="group">
         <g lcdParts="group" isDraw="!isTerminal">
-          <rect lcdParts="textBox" lcdText="ただいま" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 0" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="つぎは" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 1" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="まもなく" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 2" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="ただいま" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 0" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="つぎは" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 1" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="まもなく" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 2" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
           <!-- 停車中の英語は「Arriving at」（7.89節） -->
-          <rect lcdParts="textBox" lcdText="Arriving at" lcd-animType="fadeLabel" visible="langId == 2" isDraw="runState == 0" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="Next" lcd-animType="fadeLabel" visible="langId == 2" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="下一站" lcd-animType="fadeLabel" visible="langId == 3" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="다음 역" lcd-animType="fadeLabel" visible="langId == 4" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="Arriving at" lcd-animType="fadeLabel" visible="langId == 2" isDraw="runState == 0" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="Next" lcd-animType="fadeLabel" visible="langId == 2" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="下一站" lcd-animType="fadeLabel" visible="langId == 3" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="다음 역" lcd-animType="fadeLabel" visible="langId == 4" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
         </g>
         <g lcdParts="group" isDraw="isTerminal">
-          <rect lcdParts="textBox" lcdText="終点" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 0" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end", "letterSpacing": {"2": "25px"}}' />
-          <rect lcdParts="textBox" lcdText="つぎは終点" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 1" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end", "letterSpacing": {"2": "25px"}}' />
-          <rect lcdParts="textBox" lcdText="まもなく終点" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 2" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end", "letterSpacing": {"2": "25px"}}' />
+          <rect lcdParts="textBox" lcdText="終点" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 0" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end", "letterSpacing": {"2": "25px"}}' />
+          <rect lcdParts="textBox" lcdText="つぎは終点" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 1" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end", "letterSpacing": {"2": "25px"}}' />
+          <rect lcdParts="textBox" lcdText="まもなく終点" lcd-animType="fadeLabel" visible="langId &lt;= 1" isDraw="runState == 2" x="20" y="239" width="361" height="68" fill="#99999950" data-style='{"fontFamily": "BIZ UDGothic", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end", "letterSpacing": {"2": "25px"}}' />
           <!-- 終点でも停車中の英語は「Arriving at」（7.89節） -->
-          <rect lcdParts="textBox" lcdText="Arriving at" lcd-animType="fadeLabel" visible="langId == 2" isDraw="runState == 0" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="Next Terminal" lcd-animType="fadeLabel" visible="langId == 2" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="下一站 终点站" lcd-animType="fadeLabel" visible="langId == 3" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
-          <rect lcdParts="textBox" lcdText="다음 역 종점" lcd-animType="fadeLabel" visible="langId == 4" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "bold", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="Arriving at" lcd-animType="fadeLabel" visible="langId == 2" isDraw="runState == 0" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="Next Terminal" lcd-animType="fadeLabel" visible="langId == 2" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="下一站 终点站" lcd-animType="fadeLabel" visible="langId == 3" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
+          <rect lcdParts="textBox" lcdText="다음 역 종점" lcd-animType="fadeLabel" visible="langId == 4" isDraw="!(runState == 0)" x="10" y="227" width="376" height="75" fill="#99999950" data-style='{"fontFamily": "sans-serif", "fontWeight": "600", "fill": "rgb(36, 36, 36)", "textAnchor": "end"}' />
         </g>
       </g>
     </g>

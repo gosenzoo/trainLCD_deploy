@@ -13,23 +13,23 @@
     },
     "fade": {
       "kind": "fade",
-      "in":  { "delay": 100, "duration": 280, "easing": "linear" },
-      "out": { "delay": 100, "duration": 280, "easing": "linear" }
+      "in":  { "delay": 100, "duration": 400, "easing": "linear" },
+      "out": { "delay": 0, "duration": 400, "easing": "linear" }
     },
     "fadeLabel": {
       "kind": "fade",
-      "in":  { "delay": 100, "duration": 130, "easing": "linear" },
-      "out": { "delay": 400, "duration": 130, "easing": "linear" }
+      "in":  { "delay": 100, "duration": 400, "easing": "linear" },
+      "out": { "delay": 0, "duration": 400, "easing": "linear" }
     },
     "fadeSuffix": {
       "kind": "fade",
-      "in":  { "delay": 170, "duration": 230, "easing": "linear" },
-      "out": { "delay": 300, "duration": 170, "easing": "linear" }
+      "in":  { "delay": 100, "duration": 400, "easing": "linear" },
+      "out": { "delay": 0, "duration": 400, "easing": "linear" }
     },
     "fadeCar": {
       "kind": "fade",
-      "in":  { "delay": 200, "duration": 130, "easing": "linear" },
-      "out": { "delay": 200, "duration": 130, "easing": "linear" }
+      "in":  { "delay": 100, "duration": 400, "easing": "linear" },
+      "out": { "delay": 0, "duration": 400, "easing": "linear" }
     }
   }
 }
